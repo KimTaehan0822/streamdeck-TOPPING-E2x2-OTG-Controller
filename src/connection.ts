@@ -28,6 +28,8 @@ export class E2x2Connection {
 	state: MixerState = emptyState()
 	online = false
 	readonly meters = new Map<MeterChannel, number>()
+	/** The same meters in dBFS as the device sends them (-Infinity once they go quiet), for the shared meter designs. */
+	readonly meterDb = new Map<MeterChannel, number>()
 	private readonly listeners = new Set<() => void>()
 	private port?: HidPort
 	private queue: Buffer[] = []
@@ -180,6 +182,7 @@ export class E2x2Connection {
 		if (!m) return
 		this.lastMeterAt = this.now()
 		this.meters.set(m.channel, m.level)
+		this.meterDb.set(m.channel, m.db)
 		this.emit()
 	}
 
@@ -201,8 +204,13 @@ export class E2x2Connection {
 	private checkMeters(): void {
 		if (this.now() - this.lastMeterAt <= METER_TIMEOUT_MS) return
 		let changed = false
-		for (const [ch, v] of this.meters) if (v !== 0) (this.meters.set(ch, 0), (changed = true))
+		for (const [ch, v] of this.meters) if (v !== 0) (this.meters.set(ch, 0), this.meterDb.set(ch, -Infinity), (changed = true))
 		if (changed) this.emit()
+	}
+
+	/** Redraws every key (a display setting such as the meter design changed). */
+	redraw(): void {
+		this.emit()
 	}
 
 	private emit(): void {

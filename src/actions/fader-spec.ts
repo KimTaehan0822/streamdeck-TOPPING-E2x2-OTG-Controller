@@ -3,7 +3,8 @@ import type { E2x2Connection } from '../connection.js'
 import { dbToAxis, dbToLevel, levelToAxis, type MeterChannel } from '../protocol/meter.js'
 import { dbToRaw, rawToDb } from '../protocol/report.js'
 import type { MeterView } from '../render/meter.js'
-import type { Mix } from '../render/theme.js'
+import type { MeterInput } from '../render/meters/index.js'
+import { MIX_COLORS, mixName, type Mix } from '../render/theme.js'
 import type { MixerState } from '../state/mixer-state.js'
 import { nameOf, num, pick } from './common.js'
 import { effectiveSide, targetName, targetOf, type OutputId, type Target } from './target.js'
@@ -164,6 +165,26 @@ export function meterView(v: Vol, s: MixerState, meters: ReadonlyMap<MeterChanne
 		levelDb: pair ? levelText(Math.max(left, right)) : '', // no meter codes known: show nothing, not -∞
 		muted: v.muted(s),
 		peek: peek && v.muted(s),
+		overlay: 'none',
+	}
+}
+
+/** What a shared meter design draws: levels in dBFS from `levels` (silence when none came yet), the fader in dB, the Mix as a badge in its colour. */
+export function meterInput(v: Vol, s: MixerState, levels: ReadonlyMap<MeterChannel, number>, peek: boolean): MeterInput {
+	const pair = v.target && meterOf(v.target)
+	const [leftDb, rightDb] = pair ? pair.map((c) => levels.get(c) ?? -Infinity) : [-Infinity, -Infinity]
+	const raw = v.raw(s)
+	const loudest = Math.max(leftDb, rightDb)
+	return {
+		name: v.name,
+		leftDb,
+		rightDb,
+		fader: v.pos ? { linear: v.pos(raw) } : { db: rawToDb(raw) },
+		faderText: dbText(raw),
+		levelText: !pair ? '' : loudest <= -60 || !Number.isFinite(loudest) ? '-∞' : `${Math.round(loudest)} dB`,
+		muted: v.muted(s),
+		peek: peek && v.muted(s),
+		badge: v.mix === undefined ? undefined : { text: mixName(v.mix), fill: MIX_COLORS[v.mix] },
 		overlay: 'none',
 	}
 }

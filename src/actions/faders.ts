@@ -3,9 +3,11 @@ import type { JsonObject } from '@elgato/utils'
 import type { E2x2Connection } from '../connection.js'
 import { levelToAxis } from '../protocol/meter.js'
 import { renderButtonFader, renderValueKey, renderValueStrip, renderVuStrip } from '../render/keys.js'
+import { dialDesign, keyDesign } from '../render/meter-style.js'
+import type { MeterInput } from '../render/meters/index.js'
 import { E2x2Action, type RenderContext } from '../runtime/base-action.js'
 import { num, pick } from './common.js'
-import { dbText, faderOp, faderPos, meterOf, meterView, panOp, panSpec, panText, pressFader, pressPan, roleSign, setMute, setPan, setVol, stepPan, stepVol, volSpec, type Vol } from './fader-spec.js'
+import { dbText, faderOp, faderPos, meterInput, meterOf, meterView, panOp, panSpec, panText, pressFader, pressPan, roleSign, setMute, setPan, setVol, stepPan, stepVol, volSpec, type Vol } from './fader-spec.js'
 
 const ID = 'com.haeunga0822.topping-e2x2.'
 const SETUP_KEY = renderValueKey({ name: '', value: '', overlay: 'setup' })
@@ -30,6 +32,11 @@ export abstract class VolKeyAction extends E2x2Action<JsonObject> {
 		const s = this.connection.state
 		const raw = v.raw(s)
 		const pair = v.target && meterOf(v.target)
+		const design = keyDesign()
+		if (design && pair) {
+			const { leftDb, rightDb, fader, muted, badge } = meterInput(v, s, this.connection.meterDb, false)
+			return design.key({ title: ctx.userTitle ? '' : v.name, badge: ctx.userTitle ? undefined : badge, value: muted ? 'MUTED' : dbText(raw), meter: { leftDb, rightDb, fader, muted }, overlay: ctx.overlay })
+		}
 		const [left, right] = pair ? pair.map((c) => this.connection.meters.get(c) ?? 0) : [0, 0]
 		return renderValueKey({
 			name: ctx.userTitle ? '' : v.name,
@@ -69,11 +76,19 @@ abstract class MeterAction extends E2x2Action<JsonObject> {
 		return f && volSpec(f)
 	}
 
+	private peeking = (settings: JsonObject) => Date.now() - (this.adjusted.get(this.key(settings)) ?? -PEEK_MS) < PEEK_MS
+
 	protected view(settings: JsonObject, ctx: RenderContext) {
 		const v = this.vol(settings)
 		if (!v) return undefined
-		const peek = Date.now() - (this.adjusted.get(this.key(settings)) ?? -PEEK_MS) < PEEK_MS
-		return { ...meterView(v, this.connection.state, this.connection.meters, peek), overlay: ctx.overlay }
+		return { ...meterView(v, this.connection.state, this.connection.meters, this.peeking(settings)), overlay: ctx.overlay }
+	}
+
+	/** The same strip for a shared meter design (dB levels, Mix badge). */
+	protected input(settings: JsonObject, ctx: RenderContext): MeterInput | undefined {
+		const v = this.vol(settings)
+		if (!v) return undefined
+		return { ...meterInput(v, this.connection.state, this.connection.meterDb, this.peeking(settings)), overlay: ctx.overlay }
 	}
 
 	private key = (s: JsonObject) => JSON.stringify([s.kind, s.mix, s.channel])
@@ -91,9 +106,16 @@ abstract class MeterAction extends E2x2Action<JsonObject> {
 @action({ UUID: ID + 'button-fader' })
 class ButtonFaderAction extends MeterAction {
 	protected render(settings: JsonObject, ctx: RenderContext): string {
-		const view = this.view(settings, ctx)
 		const role = pick(settings.role, ROLES)
-		return view && role ? renderButtonFader(view, role) : this.noMix(settings) ? NOMIX_KEY : SETUP_KEY
+		const design = keyDesign()
+		if (role && design) {
+			const i = this.input(settings, ctx)
+			if (i) return design.pair(i, role)
+		} else if (role) {
+			const v = this.view(settings, ctx)
+			if (v) return renderButtonFader(v, role)
+		}
+		return this.noMix(settings) ? NOMIX_KEY : SETUP_KEY
 	}
 
 	override onKeyDown(ev: KeyDownEvent<JsonObject>): void {
@@ -116,8 +138,15 @@ class VuDialAction extends MeterAction {
 	private readonly presses = new Map<string, { turned: boolean; fired: Set<string> }>()
 
 	protected render(settings: JsonObject, ctx: RenderContext): string {
-		const view = this.view(settings, ctx)
-		return view ? renderVuStrip(view) : this.noMix(settings) ? NOMIX_STRIP : SETUP_STRIP
+		const design = dialDesign()
+		if (design) {
+			const i = this.input(settings, ctx)
+			if (i) return design.strip(i)
+		} else {
+			const v = this.view(settings, ctx)
+			if (v) return renderVuStrip(v)
+		}
+		return this.noMix(settings) ? NOMIX_STRIP : SETUP_STRIP
 	}
 
 	override onWillDisappear(ev: WillDisappearEvent<JsonObject>): void {

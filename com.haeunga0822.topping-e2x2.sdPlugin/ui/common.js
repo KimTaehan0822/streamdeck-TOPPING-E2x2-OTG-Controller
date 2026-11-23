@@ -11,6 +11,8 @@ const NOTICE = `
 	.notice ol { margin: 6px 0 0; padding-left: 18px; }
 	.notice.danger { border-left-color: #e5483e; }
 	.notice.danger b, .notice.danger summary { color: #e5483e; }
+	details.meter > summary { cursor: pointer; color: #969696; font-size: 9pt; padding: 4px 0 10px; user-select: none; }
+	details.meter > summary:hover, details.meter > summary:focus-visible { color: #d8d8d8; }
 	.notice.danger details { margin-top: 0; }
 	.notice.danger details > span { display: block; margin-top: 6px; }
 </style>
@@ -24,10 +26,42 @@ const NOTICE = `
 		<li><span>Changed values in the TOPPING app itself? Save the workspace in the app, and the plugin reads it again.</span></li>
 	</ol></details>
 </div>
+<details class="meter"><summary>Meter design</summary>
+<sdpi-item label="Dials"><sdpi-select setting="meterStyle" global default="plugin">
+<option value="plugin">Plugin (default)</option><option value="topping">Topping on Plate</option><option value="obs">On Air</option>
+<option value="obs-wide">On Air Wide</option><option value="big">Big number</option><option value="vu">VU Needle Drop</option>
+</sdpi-select></sdpi-item>
+<sdpi-item label="Buttons"><sdpi-select setting="meterStyleKey" global default="same">
+<option value="same">Same as dials</option>
+<option value="plugin">Plugin (default)</option><option value="topping">Topping on Plate</option><option value="obs">On Air</option>
+<option value="obs-wide">On Air Wide</option><option value="big">Big number</option><option value="vu">VU Needle Drop</option>
+</sdpi-select></sdpi-item>
+<sdpi-item class="vu-only" style="display:none" label="VU 0 VU reference"><sdpi-select setting="vuReference" global default="-18">
+<option value="-14">-14 dBFS</option><option value="-18">-18 dBFS</option><option value="-20">-20 dBFS</option>
+</sdpi-select></sdpi-item>
+<sdpi-item class="vu-only" style="display:none" label="VU peak offset (dB)"><sdpi-textfield setting="vuPeakOffset" global default="5" pattern="^[0-9]{1,2}([.][05])?$"></sdpi-textfield></sdpi-item>
+<sdpi-item class="vu-only" style="display:none" label=""><span>VU Needle Drop only. The device sends peak levels, so this many dB is taken off. Adjust it to taste.</span></sdpi-item>
+</details>
 <sdpi-item label="Language"><sdpi-select setting="language" global default="auto">
 <option value="auto">Same as Stream Deck</option><option value="en">English</option><option value="ko">한국어</option><option value="ja">日本語</option>
 </sdpi-select></sdpi-item>`
 document.body.insertAdjacentHTML('afterbegin', NOTICE)
+// The VU calibration fields show only while the VU needle is picked for the dials or the buttons ('same' follows the dials).
+const meterChoice = { dial: 'plugin', key: 'same' }
+function showVuFields() {
+	const on = meterChoice.dial === 'vu' || meterChoice.key === 'vu' || (meterChoice.key === 'same' && meterChoice.dial === 'vu')
+	for (const el of document.querySelectorAll('.vu-only')) el.style.display = on ? '' : 'none'
+}
+for (const [setting, part] of [['meterStyle', 'dial'], ['meterStyleKey', 'key']])
+	document.querySelector(`[setting="${setting}"]`)?.addEventListener('valuechange', (e) => {
+		meterChoice[part] = e.target.value
+		showVuFields()
+	})
+SDPIComponents.streamDeckClient.getGlobalSettings().then((g) => {
+	meterChoice.dial = g?.meterStyle ?? 'plugin'
+	meterChoice.key = g?.meterStyleKey ?? 'same'
+	showVuFields()
+})
 for (const s of document.querySelectorAll('sdpi-select')) s.append(...s.querySelectorAll('option'))
 
 // Settings screen language. Pages keep writing English; every label, placeholder, option, summary, bold lead-in,
@@ -40,6 +74,22 @@ const TEXT = {
 		'Stream Deck で変更した値は TOPPING アプリの画面には表示されず、アプリに上書きされることがあります。アプリで Mix の画面を切り替えたり、アプリを再起動したりすると、アプリが覚えている値に戻ります。',
 	],
 	'Same as Stream Deck': ['Stream Deck과 같게', 'Stream Deck と同じ'],
+	'Meter design': ['미터 디자인', 'メーターデザイン'],
+	Dials: ['다이얼', 'ダイヤル'],
+	Buttons: ['버튼', 'ボタン'],
+	'Same as dials': ['다이얼과 같게', 'ダイヤルと同じ'],
+	'Plugin (default)': ['플러그인 기본', 'プラグイン標準'],
+	'Topping on Plate': ['Topping on Plate (플레이트)', 'Topping on Plate (プレート)'],
+	'On Air': ['On Air (방송)', 'On Air (放送)'],
+	'On Air Wide': ['On Air Wide (방송 와이드)', 'On Air Wide (放送ワイド)'],
+	'Big number': ['큰 dB 숫자', '大きな dB 表示'],
+	'VU Needle Drop': ['VU Needle Drop (VU 바늘)', 'VU Needle Drop (VU 針)'],
+	'VU 0 VU reference': ['VU 0 VU 기준', 'VU 0 VU 基準'],
+	'VU peak offset (dB)': ['VU 피크 보정 (dB)', 'VU ピーク補正 (dB)'],
+	'VU Needle Drop only. The device sends peak levels, so this many dB is taken off. Adjust it to taste.': [
+		'VU 바늘에만 적용됩니다. 장치가 피크 값을 보내므로 이만큼 뺍니다. 취향에 맞게 조정하세요.',
+		'VU 針にのみ適用されます。デバイスはピーク値を送るため、この分を差し引きます。好みに合わせて調整してください。',
+	],
 	'Follow an output (the Mix it plays now)': ['출력이 듣는 Mix 따라가기', '出力が鳴らしている Mix に追従'],
 	'Output to follow': ['따라갈 출력', '追従する出力'],
 	'⚠ The Mix can change: the sound can suddenly get louder': ['⚠ Mix가 바뀌면 소리가 갑자기 커질 수 있습니다', '⚠ Mix が変わると音が急に大きくなることがあります'],
