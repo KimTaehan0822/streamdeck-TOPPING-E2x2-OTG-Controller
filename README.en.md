@@ -52,6 +52,7 @@ Double-click `TOPPING-E2x2-OTG.streamDeckPlugin` and approve when the Stream Dec
 - The limitation warning and the recommended workflow above are always shown at the top of the settings screen.
 - **Meter design**: pick the level meter look in the folded **Meter design** section at the bottom of the settings. **Dials** (VU dial) and **Buttons** (two-key fader, Fader key) are chosen separately; buttons default to 'Same as dials'. The choices are Plugin (default), Topping on Plate, On Air, On Air Wide, Big number, VU Needle Drop, VU Needle Peak, Level Arc and Level Arc Clean, and every design shows MIX A to D in its colour beside the name. The VU Needle Peak needle shows the device's peak level as it comes, with no averaging or offset. The two Level Arc designs are for dials only: buttons set to 'Same as dials' then keep the plugin's own look. With VU Needle Drop, **VU 0 VU reference** and **VU peak offset** appear (offset 5 dB by default; adjust to taste). It applies to every key.
 - **New-version notice**: when a new version is out on GitHub, the bottom of the settings screen shows a notice with an **Open release page** link.
+- **Settings backup**: after some Windows updates the Stream Deck app cannot read back saved plugin settings. From v1.1.0 the plugin also keeps the meter design and language in `%APPDATA%\com.haeunga0822.topping-e2x2\settings-backup.json` and in the folder of the same name under `%LOCALAPPDATA%`, and restores it when the app cannot.
 
 ## Actions
 

@@ -7,7 +7,7 @@
 </head>
 <body>
 <h1>Controller for TOPPING E2x2 OTG Stream Deck Plugin Manual</h1>
-<p><time datetime="2026-11-14">2026-11-14 (v1.0.1)</time></p>
+<p><time datetime="2026-12-14">2026-12-14 (v1.1.0)</time></p>
 <p>This plugin controls the <strong>TOPPING E2x2 OTG</strong> mixer from Elgato Stream Deck keys and dials. It talks to the device directly over USB (HID). Each key is set to a Mix and a channel, and it moves only that target, whatever Mix the TOPPING app is showing.</p>
 <p>Made by: <strong>Kimtan2</strong></p>
 
@@ -145,6 +145,7 @@
 <tr><td>⚠ (briefly)</td><td>A Workspace key could not load or save</td><td>Read the message at the top of its settings</td></tr>
 <tr><td>Values differ from the app</td><td>Values changed by the plugin do not show in the app</td><td>Press the TOPPING app restart key (Match TOPPING app settings)</td></tr>
 <tr><td>Values set on Stream Deck jump back</td><td>The app sends its own values when it switches Mix view or restarts</td><td>Keep <strong>Restart the TOPPING app to match</strong> on for the save and load keys, or press the TOPPING app restart key</td></tr>
+<tr><td>Settings reset on every restart</td><td>After some Windows updates the Stream Deck app cannot read saved settings</td><td>From v1.1.0 the plugin restores the meter design and language from its backup in <code>%APPDATA%\com.haeunga0822.topping-e2x2\settings-backup.json</code></td></tr>
 </tbody></table>
 </section>
 
