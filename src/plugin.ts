@@ -1,4 +1,5 @@
 import streamDeck, { type SingletonAction } from '@elgato/streamdeck'
+import type { JsonObject } from '@elgato/utils'
 import { appRestartActions } from './actions/app-restart.js'
 import { faderActions } from './actions/faders.js'
 import { gainActions } from './actions/gain.js'
@@ -8,6 +9,7 @@ import { workspaceActions } from './actions/workspace.js'
 import { E2x2Connection } from './connection.js'
 import { setMeterStyles } from './render/meter-style.js'
 import { setVuCalibration } from './render/meters/vu.js'
+import { backupFiles, settingsKeeper } from './runtime/settings-backup.js'
 
 // The Stream Deck app keeps no console output; send errors to the plugin's logs folder instead.
 console.error = (...args: unknown[]) => streamDeck.logger.error(args.map(String).join(' '))
@@ -24,10 +26,19 @@ function apply(g: { meterStyle?: unknown; meterStyleKey?: unknown; vuReference?:
 	setVuCalibration(g.vuReference, g.vuPeakOffset)
 	connection.redraw()
 }
-streamDeck.settings.onDidReceiveGlobalSettings((ev) => apply(ev.settings))
+
+/** The plugin's own copy of these settings, for when the app loses them (see ./runtime/settings-backup.ts). */
+const keeper = settingsKeeper({
+	files: backupFiles('com.haeunga0822.topping-e2x2'),
+	get: () => streamDeck.settings.getGlobalSettings(),
+	set: (s) => streamDeck.settings.setGlobalSettings(s as JsonObject),
+	apply: apply,
+})
+streamDeck.settings.onDidReceiveGlobalSettings((ev) => apply(keeper.fromScreen(ev.settings)))
 
 for (const action of actions) streamDeck.actions.registerAction(action)
 await streamDeck.connect()
-apply(await streamDeck.settings.getGlobalSettings())
+streamDeck.ui.onDidAppear(() => void keeper.refresh())
+void keeper.start()
 connection.start()
 process.on('exit', () => connection.stop())
