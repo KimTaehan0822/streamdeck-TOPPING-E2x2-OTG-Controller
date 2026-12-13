@@ -26,6 +26,11 @@ const NOTICE = `
 		<li><span>Changed values in the TOPPING app itself? Save the workspace in the app, and the plugin reads it again.</span></li>
 	</ol></details>
 </div>
+<sdpi-item label="Language"><sdpi-select setting="language" global default="auto">
+<option value="auto">Same as Stream Deck</option><option value="en">English</option><option value="ko">한국어</option><option value="ja">日本語</option>
+</sdpi-select></sdpi-item>`
+// Shared by every key and rarely changed, so it goes under the key's own fields.
+const METER_DESIGN = `
 <details class="meter"><summary>Meter design</summary>
 <sdpi-item label="Dials"><sdpi-select setting="meterStyle" global default="plugin">
 <option value="plugin">Plugin (default)</option><option value="topping">Topping on Plate</option><option value="obs">On Air</option>
@@ -42,11 +47,9 @@ const NOTICE = `
 </sdpi-select></sdpi-item>
 <sdpi-item class="vu-only" style="display:none" label="VU peak offset (dB)"><sdpi-textfield setting="vuPeakOffset" global default="5" pattern="^[0-9]{1,2}([.][05])?$"></sdpi-textfield></sdpi-item>
 <sdpi-item class="vu-only" style="display:none" label=""><span>VU Needle Drop only. The device sends peak levels, so this many dB is taken off. Adjust it to taste.</span></sdpi-item>
-</details>
-<sdpi-item label="Language"><sdpi-select setting="language" global default="auto">
-<option value="auto">Same as Stream Deck</option><option value="en">English</option><option value="ko">한국어</option><option value="ja">日本語</option>
-</sdpi-select></sdpi-item>`
+</details>`
 document.body.insertAdjacentHTML('afterbegin', NOTICE)
+document.getElementById('fields').insertAdjacentHTML('afterend', METER_DESIGN)
 // The VU calibration fields show only while the VU needle is picked for the dials or the buttons ('same' follows the dials).
 const meterChoice = { dial: 'plugin', key: 'same' }
 function showVuFields() {
