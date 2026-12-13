@@ -187,3 +187,94 @@ test('every design shows the Mix badge on the first key of a pair and on the Fad
 		assert.ok(!d.pair(input(), 'top').includes('MIX'), `${id}: no badge, no tag`)
 	}
 })
+
+test('the ring design draws on dials only: name, fader value with dB, live level, scale numbers', async () => {
+	const { DIAL_ONLY } = await import('../dist/render/meters/index.js')
+	const strip = (o) => save(`ring-strip-${o.label ?? 'x'}`, DIAL_ONLY.ring.strip(input(o)))
+	const s = strip({ label: 'normal', faderText: '-6.0 dB', levelText: '-12.0 dB' })
+	clean(s, 'ring')
+	assert.ok(s.includes('>NoneLive<') && s.includes('-6.0<tspan') && s.includes('>dB</tspan>'), 'name, fader value + dB')
+	assert.ok(!s.includes('>-12.0 dB<'), 'no live level text on the scaled ring (the arc shows it)')
+	for (const num of ['60', '50', '40', '30', '20', '10', '0']) assert.ok(s.includes(`>${num}<`), `scale number ${num}`)
+	assert.ok(s.includes('#34c759'), 'live level arc is drawn')
+	const m = strip({ label: 'muted', muted: true })
+	assert.ok(m.includes('MUTED') && !m.includes('#4a9eff') && !m.includes('#34c759'), 'muted: MUTED and grey arcs')
+	assert.ok(strip({ muted: true, peek: true, faderText: '-3.5 dB' }).includes('-3.5'), 'peek shows the fader value')
+	for (const [label, o] of [['silence', { leftDb: -Infinity, rightDb: -Infinity, levelText: '' }], ['nan', { leftDb: NaN, rightDb: NaN }], ['gain', { fader: { linear: 0.5 }, faderText: 'Gain +12.0 dB', badge: { text: '48V', fill: 'rgb(40,140,255)' } }], ['empty', { name: '', faderText: '', levelText: '', fader: undefined, overlay: 'setup' }], ['long', { name: 'Streaming Mix Bus Left' }], ['hangul', { name: '보컬 마이크' }]])
+		clean(strip({ label, ...o }), `ring ${label}`)
+	assert.ok(!strip({ leftDb: -Infinity, rightDb: -Infinity }).includes('#34c759'), 'silence lights no level')
+
+})
+
+test('the clean ring has no scale, a bigger circle, the fader value and no live level text', async () => {
+	const { DIAL_ONLY } = await import('../dist/render/meters/index.js')
+	const s = save('ring-clean-strip', DIAL_ONLY['ring-clean'].strip(input({ faderText: '-6.0 dB', levelText: '-12.0 dB' })))
+	clean(s, 'ring-clean')
+	assert.ok(s.includes('>NoneLive<') && s.includes('-6.0<tspan') && s.includes('#34c759'), 'name, fader value, level arc')
+	assert.ok(!s.includes('>-12.0 dB<'), 'no live level text (the arc shows it)')
+	assert.ok(!s.includes('<line') && !s.includes('>30<'), 'no scale ticks or numbers')
+	for (const o of [{ muted: true }, { leftDb: NaN, rightDb: NaN }, { name: '', faderText: '', levelText: '', fader: undefined, overlay: 'setup' }, { name: 'Streaming Mix Bus Left' }])
+		clean(DIAL_ONLY['ring-clean'].strip(input(o)), 'ring-clean variant')
+})
+
+test('peak-vu: the VU face with its needle on the peak level itself, on a dBFS scale', async () => {
+	const { setVuCalibration } = await import('../dist/render/meters/vu.js')
+	const d = SHARED_DESIGNS['peak-vu']
+	const angle = (svg) => {
+		const m = [...svg.matchAll(/<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)" stroke="#111"/g)][0]
+		return Math.atan2(+m[3] - +m[1], +m[2] - +m[4])
+	}
+	const at = (o) => angle(save('peak-vu-strip-x', d.strip(input(o))))
+	const lv = (db) => at({ leftDb: db, rightDb: db - 3 })
+	assert.ok(lv(-40) < lv(-20) && lv(-20) < lv(-6) && lv(-6) < lv(0), 'needle rises with the level')
+	assert.equal(at({ fader: { db: -30 } }), at({ fader: { db: 6 } }), 'the fader does not move it')
+	setVuCalibration(-14, 12)
+	assert.equal(lv(-12), (setVuCalibration(), lv(-12)), 'VU calibration does not apply')
+	assert.equal(at({ muted: true }), lv(-Infinity), 'muted: needle at rest')
+	const s = d.strip(input())
+	for (const num of ['60', '40', '20', '10', '6', '0']) assert.ok(s.includes(`>${num}<`), `dBFS mark ${num}`)
+	assert.ok(!s.includes('>7<') && !s.includes('>5<') && !s.includes('>VU<') && !s.includes('dBFS'), 'no VU marks, no VU or dBFS label')
+	assert.ok(!d.pair(input(), 'left').includes('>20<'), 'no number cut by the gap between the keys')
+	for (const svg of [s, d.key(keyInput()), d.pair(input(), 'top'), d.pair(input(), 'left')]) assert.ok(svg.includes('>Level Meter<') && !svg.includes('…'), 'Level Meter on every face, uncut')
+	const lx = +/<text x="([\d.]+)"[^>]*>Level Meter</.exec(d.pair(input(), 'left'))[1]
+	assert.ok(lx + 40 < 144, 'on the wide pair it stays on the first key, off the gap')
+	assert.ok(!s.includes('class="mech"'), 'no movement drawing')
+	const tall = d.pair(input(), 'top')
+	assert.ok(tall.includes('>10<') && !tall.includes('>6<'), 'the tall face leaves out a number that would run into the one before')
+})
+
+test('Level Arc is for dials only: buttons that follow it, or name it, keep the plugin look', async () => {
+	const { DIAL_ONLY } = await import('../dist/render/meters/index.js')
+	for (const id of ['ring', 'ring-clean'])
+		for (const key of ['same', id]) {
+			setMeterStyles(id, key)
+			assert.equal(dialDesign(), DIAL_ONLY[id], `${id}/${key}`)
+			assert.equal(keyDesign(), undefined, `${id}/${key}`)
+		}
+	setMeterStyles('ring', 'vu')
+	assert.equal(keyDesign(), SHARED_DESIGNS.vu)
+	setMeterStyles('plugin', 'same')
+})
+
+test('Level Arc runs to the TOPPING fader top: +6 dB is not the end, +12 dB is; the Mix shows as the badge', async () => {
+	const { DIAL_ONLY } = await import('../dist/render/meters/index.js')
+	for (const d of Object.values(DIAL_ONLY)) {
+		const dot = (db) => /<circle cx="([\d.]+)" cy="([\d.]+)"/.exec(d.strip(input({ fader: { db } }))).slice(1).join()
+		assert.notEqual(dot(6), dot(12))
+		assert.equal(dot(12), dot(20))
+		assert.equal(dot(-60), dot(-Infinity))
+		const svg = d.strip(input({ badge: { text: 'MIX B', fill: '#309BE8' } }))
+		assert.ok(svg.includes('MIX B') && svg.includes('#309BE8'))
+	}
+})
+
+test('VU dials: the name is centred over the face, with or without the Mix badge, and stays clear of it', () => {
+	const badge = { text: 'MIX B', fill: '#309BE8' }
+	for (const id of ['vu', 'peak-vu'])
+		for (const name of ['OTG', 'PB 1/2', '보컬 마이크', 'Streaming Mix Bus Left'])
+			for (const b of [undefined, badge]) {
+				const svg = SHARED_DESIGNS[id].strip(input({ name, badge: b }))
+				const m = [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)" font-size="([\d.]+)"[^>]*>([^<]*)</g)][0] ?? [...svg.matchAll(/<text x="([\d.]+)"/g)][0]
+				assert.equal(+m[1], 100, `${id} ${name} ${b ? 'badge' : 'plain'}`)
+			}
+})
