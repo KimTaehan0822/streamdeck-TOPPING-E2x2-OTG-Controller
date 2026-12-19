@@ -64,6 +64,8 @@ export function renderToggleKey(v: { title: string; mix?: Mix; label: string; on
 /** Value key: plate with the name (mix in its colour, channel row under it), big value, optional bar or fader meter. */
 export function renderValueKey(v: {
 	mix?: Mix
+	/** Replaces MIX X in the plate (linked Mixes: A+B). */
+	mixText?: string
 	name: string
 	value: string
 	bar?: number
@@ -74,7 +76,7 @@ export function renderValueKey(v: {
 	const name = wrap(v.name, 24)
 	const two = m && name.lines.length > 1
 	let b = m
-		? plate(21, 34, plainText(72, base(21, 24), mixName(v.mix!), { size: 24, fill: MIX_COLORS[v.mix!] })) + textBlock(name, two ? 64 : 55, PLATE_TEXT)
+		? plate(21, 34, plainText(72, base(21, 24), v.mixText ?? mixName(v.mix!), { size: 24, fill: MIX_COLORS[v.mix!] })) + textBlock(name, two ? 64 : 55, PLATE_TEXT)
 		: plate(21, 34, plateName(v.name, 21, 24))
 	b += text(72, two ? 107 : m ? 90 : 76, v.value, two ? 24 : m ? 28 : 34, WHITE)
 	const by = two ? 120 : m ? 112 : 108

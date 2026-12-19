@@ -41,6 +41,7 @@ export abstract class VolKeyAction extends E2x2Action<JsonObject> {
 		return renderValueKey({
 			name: ctx.userTitle ? '' : v.name,
 			mix: ctx.userTitle ? undefined : v.mix,
+			mixText: v.mixText,
 			value: v.muted(s) ? 'MUTED' : dbText(raw),
 			meter: { left: levelToAxis(left), right: levelToAxis(right), fader: (v.pos ?? faderPos)(raw), muted: v.muted(s) },
 			overlay: ctx.overlay,

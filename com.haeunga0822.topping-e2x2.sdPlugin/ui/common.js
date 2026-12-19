@@ -98,6 +98,7 @@ const TEXT = {
 		'VU 針にのみ適用されます。デバイスはピーク値を送るため、この分を差し引きます。好みに合わせて調整してください。',
 	],
 	'Follow an output (the Mix it plays now)': ['출력이 듣는 Mix 따라가기', '出力が鳴らしている Mix に追従'],
+	'Also move in': ['같이 움직일 Mix', '一緒に動かす Mix'],
 	'Output to follow': ['따라갈 출력', '追従する出力'],
 	'⚠ The Mix can change: the sound can suddenly get louder': ['⚠ Mix가 바뀌면 소리가 갑자기 커질 수 있습니다', '⚠ Mix が変わると音が急に大きくなることがあります'],
 	'when this output switches to another Mix, the key acts on that Mix instead. Each Mix has its own levels, so the sound can suddenly get louder. Turn the volume down before switching, and listen with care. If the output plays something other than a Mix, the key shows NOT A MIX and does nothing.': [

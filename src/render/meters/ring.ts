@@ -81,7 +81,7 @@ function draw(look: Look, v: MeterInput): string {
 		b += plainText(CX, CY - 8, fitText(big, size, room + 4), { size, fill: mutedNow ? MUTED_RED : '#fff' }).replace('</text>', `${tspan}</text>`)
 	}
 	// Badge (48V etc.) at the top right; the name under the circle, between the ends of the scale.
-	if (v.badge) b += plainText(196, 12, fitText(v.badge.text, 12, 40), { size: 12, fill: v.badge.fill, anchor: 'end' })
+	if (v.badge) b += plainText(196, 12, fitText(v.badge.text, 12, 48), { size: 12, fill: v.badge.fill, anchor: 'end' })
 	if (v.name) {
 		const width = scale ? 118 : 140
 		const size = fitSize(v.name, 15, width, 9)

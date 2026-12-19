@@ -4,6 +4,8 @@ import { DIM, GREEN, MIX_COLORS, MUTED_BAR, ON, PLATE, PLATE_TEXT, RED, TICK, TR
 
 export type MeterView = {
 	mix?: Mix
+	/** Replaces MIX X (linked Mixes: A+B). */
+	mixText?: string
 	name: string
 	/** Levels and fader position are 0..1 on the fader axis (dbToAxis: 0 dB at 0.8, +12 dB at the top). */
 	left: number
@@ -56,10 +58,10 @@ export const plateName = (name: string, cy: number, size: number): string => {
 }
 
 /** Top plate of a dial strip: MIX X on the left and the name on the right, or just the name. */
-function stripHeader(mix: Mix | undefined, name: string): string {
+function stripHeader(mix: Mix | undefined, name: string, mixText = mix === undefined ? '' : mixName(mix)): string {
 	let b = `<rect x="4" y="1" width="192" height="26" rx="5" fill="${PLATE}"/>`
 	if (mix !== undefined) {
-		b += plainText(12, base(14, 22), mixName(mix), { size: 22, fill: MIX_COLORS[mix], anchor: 'start' })
+		b += plainText(12, base(14, 22), mixText, { size: 22, fill: MIX_COLORS[mix], anchor: 'start' })
 		const s = fitSize(name, 22, 100, 10)
 		b += plainText(188, base(14, s), name, { size: s, fill: PLATE_TEXT, anchor: 'end' })
 	} else {
@@ -82,7 +84,7 @@ export function renderValueStrip(v: { mix?: Mix; name: string; value: string; ba
 
 /** Dial strip 200x100: plate (MIX X left, name right), L/R bars with a fader cap, tick marks, dB row. */
 export function renderVuStrip(v: MeterView): string {
-	let b = stripHeader(v.mix, v.name)
+	let b = stripHeader(v.mix, v.name, v.mixText)
 	b += bar(12, 32, 176, 12, v.left, false, v.muted) + bar(12, 48, 176, 12, v.right, false, v.muted)
 	for (const db of [6, 0, -6, -12, -24]) {
 		const x = 12 + 176 * dbToAxis(db)
@@ -112,7 +114,7 @@ const H_BAR = [98, 112] as const // horizontal: y of the two bars (12 high); the
 function nameHead(v: MeterView): string {
 	if (v.mix === undefined) return plate(21, 34, plateName(v.name, 21, 24))
 	const name = wrapFit(v.name, 26, 128, 10)
-	const mixText = (cy: number, size: number) => plainText(72, base(cy, size), mixName(v.mix!), { size, fill: MIX_COLORS[v.mix!] })
+	const mixText = (cy: number, size: number) => plainText(72, base(cy, size), v.mixText ?? mixName(v.mix!), { size, fill: MIX_COLORS[v.mix!] })
 	return name.lines.length > 1
 		? plate(15, 26, mixText(15, 20)) + textBlock({ lines: name.lines, size: Math.min(18, name.size) }, 50, WHITE)
 		: plate(21, 34, mixText(21, 24)) + textBlock(name, 56, WHITE)

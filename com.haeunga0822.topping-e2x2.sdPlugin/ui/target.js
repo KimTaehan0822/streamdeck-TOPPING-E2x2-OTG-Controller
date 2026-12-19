@@ -23,6 +23,12 @@ function targetHtml(s, mixOnly = false, noSide = false, follow = false) {
 	let html = mixOnly ? '' : select('kind', 'Target', KINDS, 'default="mix"')
 	if (kind === 'mix') html += follow ? followMixHtml(s, select) : select('mix', 'Mix', MIXES, 'default="0"')
 	html += select('channel', 'Channel', CHANNELS[kind], 'placeholder="Select channel"')
+	// Volumes (noSide) can move the same channel of other Mixes along; the key's own Mix always moves, so it is not listed.
+	if (kind === 'mix' && noSide)
+		html += `<sdpi-item label="Also move in"><sdpi-checkbox-list setting="linkMixes" columns="2">${Object.entries(MIXES)
+			.filter(([m]) => m !== String(s.mix ?? 0))
+			.map(([m, t]) => `<option value="${m}">${t}</option>`)
+			.join('')}</sdpi-checkbox-list></sdpi-item>`
 	return html + (noSide ? '' : select('side', 'Side', SIDES, 'default="pair"')) + nameField(CHANNELS[kind][s.channel])
 }
 

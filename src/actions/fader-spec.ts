@@ -53,12 +53,21 @@ export interface Vol {
 	pos?: (raw: number) => number
 	/** Set for mix/loopback/output targets (meters and mute come from it). */
 	target?: Target
+	/** The same channel in the other Mixes this key moves along (undefined: none). */
+	linked?: Pick<Vol, 'raws' | 'map'>[]
+	/** Shown instead of MIX X when Mixes are linked: its own Mix, then the others (A+BC). */
+	mixText?: string
 	raw: (s: MixerState) => number
+	/** The raw value of each side the target acts on. */
+	raws: (s: MixerState) => number[]
 	/** Applies f to the raw value of each side the target acts on. */
 	map: (s: MixerState, f: (raw: number) => number) => void
 	muted: (s: MixerState) => boolean
 	setMuted: (s: MixerState, on: boolean) => void
 }
+
+/** The ticked Mixes (setting `linkMixes`, a list of '0'..'3') other than the key's own. */
+const linkedMixes = (list: unknown, own: Mix): Mix[] => (Array.isArray(list) ? ([0, 1, 2, 3] as const).filter((m) => m !== own && list.includes(String(m))) : [])
 
 /** Mix channel, loopback or output volume; always both sides (L/R levels are not split, so a saved side is ignored). */
 export function volSpec(settings: JsonObject): Vol | undefined {
@@ -69,11 +78,15 @@ export function volSpec(settings: JsonObject): Vol | undefined {
 	if (!t || !mute) return undefined
 	const sides = (s: MixerState) => (effectiveSide(t, s) === 'pair' ? (['L', 'R'] as const) : ([effectiveSide(t, s)] as ('L' | 'R')[]))
 	const vols = (s: MixerState) => holder(s, t) as unknown as Record<string, number>
+	const others = t.kind === 'mix' ? linkedMixes(settings.linkMixes, t.mix) : []
 	return {
 		name: nameOf(settings, targetName(t)),
 		mix: t.kind === 'mix' ? t.mix : undefined,
 		target: t,
+		linked: others.length ? others.map((mix) => volSpec({ ...merged, mix, linkMixes: undefined })!) : undefined,
+		mixText: t.kind === 'mix' && others.length ? `${'ABCD'[t.mix]}+${others.map((m) => 'ABCD'[m]).join('')}` : undefined,
 		raw: (s) => Math.max(...sides(s).map((x) => vols(s)['vol' + x])),
+		raws: (s) => sides(s).map((x) => vols(s)['vol' + x]),
 		map: (s, f) => {
 			for (const x of sides(s)) vols(s)['vol' + x] = f(vols(s)['vol' + x])
 		},
@@ -91,6 +104,7 @@ export function gainSpec(settings: JsonObject): Vol | undefined {
 		minDb: GAIN_MIN_DB,
 		pos: gainBar,
 		raw: (s) => s.inputs[id].gain,
+		raws: (s) => [s.inputs[id].gain],
 		map: (s, f) => void (s.inputs[id].gain = f(s.inputs[id].gain)),
 		muted: (s) => s.inputs[id].mute,
 		setMuted: (s, on) => void (s.inputs[id].mute = on),
@@ -111,8 +125,28 @@ export function faderOp(settings: JsonObject): FaderOp | undefined {
 	return { set: false, db: Number.isFinite(step) && step !== 0 ? step : 1 }
 }
 
-export const stepVol = (c: Pick<E2x2Connection, 'update'>, v: Vol, db: number): void => c.update((s) => v.map(s, (raw) => stepRaw(raw, db, v.maxDb, v.minDb)))
-export const setVol = (c: Pick<E2x2Connection, 'update'>, v: Vol, db: number): void => c.update((s) => v.map(s, () => setRaw(db, v.maxDb, v.minDb)))
+/** A linked Mix on a step: silent stays silent (a channel left out on purpose must not come on), and it stops at the floor so it can come back up. */
+function stepLinked(raw: number, db: number): number {
+	if (raw <= 0 || (db < 0 && rawToDb(raw) <= FLOOR_DB)) return raw
+	return stepRaw(raw, db) || dbToRaw(FLOOR_DB)
+}
+/** Linked Mixes keep their differences: all move by the same dB and stop together when the first one reaches the top. */
+export const stepVol = (c: Pick<E2x2Connection, 'update'>, v: Vol, db: number): void =>
+	c.update((s) => {
+		let d = db
+		if (v.linked && db > 0) {
+			const room = [v, ...v.linked].flatMap((x) => x.raws(s)).map((raw) => MAX_DB - rawToDb(raw)) // silent: Infinity
+			d = Math.min(db, ...room)
+			if (d <= 1e-6) return
+		}
+		v.map(s, (raw) => stepRaw(raw, d, v.maxDb, v.minDb))
+		for (const x of v.linked ?? []) x.map(s, (raw) => stepLinked(raw, d))
+	})
+/** A set value puts the linked Mixes there too, silent ones included. */
+export const setVol = (c: Pick<E2x2Connection, 'update'>, v: Vol, db: number): void =>
+	c.update((s) => {
+		for (const x of [v, ...(v.linked ?? [])]) x.map(s, () => setRaw(db, v.maxDb, v.minDb))
+	})
 export const pressFader = (c: Pick<E2x2Connection, 'update'>, v: Vol, op: FaderOp): void => (op.set ? setVol(c, v, op.db) : stepVol(c, v, op.db))
 export const setMute = (c: Pick<E2x2Connection, 'update'>, v: Vol, op: 'toggle' | 'on' | 'off'): void =>
 	c.update((s) => v.setMuted(s, op === 'toggle' ? !v.muted(s) : op === 'on'))
@@ -157,6 +191,7 @@ export function meterView(v: Vol, s: MixerState, meters: ReadonlyMap<MeterChanne
 	const raw = v.raw(s)
 	return {
 		mix: v.mix,
+		mixText: v.mixText,
 		name: v.name,
 		left: levelToAxis(left),
 		right: levelToAxis(right),
@@ -184,7 +219,7 @@ export function meterInput(v: Vol, s: MixerState, levels: ReadonlyMap<MeterChann
 		levelText: !pair ? '' : loudest <= -60 || !Number.isFinite(loudest) ? '-∞' : `${Math.round(loudest)} dB`,
 		muted: v.muted(s),
 		peek: peek && v.muted(s),
-		badge: v.mix === undefined ? undefined : { text: mixName(v.mix), fill: MIX_COLORS[v.mix] },
+		badge: v.mix === undefined ? undefined : { text: v.mixText ?? mixName(v.mix), fill: MIX_COLORS[v.mix] },
 		overlay: 'none',
 	}
 }

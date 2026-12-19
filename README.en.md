@@ -76,6 +76,8 @@ Double-click `TOPPING-E2x2-OTG.streamDeckPlugin` and approve when the Stream Dec
 
 For Fader, Button fader, VU dial and Mute, the target is one of a **Mix channel** (a channel of Mix A to D), a **loopback** or an **output**. When LINK is off, a stereo channel becomes two channels, L and R, and the Mute, Solo and Pan keys let you choose the whole pair / L / R as the target.
 
+**Also move in** (Fader, Button fader, VU dial): tick other Mixes in this field, shown for a Mix channel, and the same channel in those Mixes moves along with this key. Steps move them all by the same dB, so the differences between the Mixes stay, and they stop together when one reaches +12 dB. A Mix that is fully off (-∞) is not switched on, and on the way down the linked Mixes stop at -60 dB. **Setting a fixed level puts every linked Mix at that level (Mixes that were off come on too).** Mute is not linked. The key shows `A+B` instead of `MIX A`; the volume and the meter are those of the first Mix. Faders moved in the TOPPING app are not followed.
+
 **Follow an output (the Mix it plays now)** (Fader, Button fader, VU dial, Mute, Pan, Pan dial, LINK): pick it at the bottom of the **Mix** list and choose the **Output to follow** (Out 1/2, Mobile Out, S/PDIF); the key then acts on the channel in whichever of Mix A to D that output plays now. **Each Mix has its own levels, so when the output switches to another Mix the sound can suddenly get louder. Turn the volume down before switching.** If the output plays something other than a Mix, the key shows `NOT A MIX` and does nothing.
 
 Output Source Select has three ways to work: cycle the Mix A → B → C → D, cycle through the candidates you choose, or toggle between two candidates.
