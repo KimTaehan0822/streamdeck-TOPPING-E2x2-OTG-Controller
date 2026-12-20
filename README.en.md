@@ -49,6 +49,19 @@ Keeping the values after the interface is switched off and on: with **way 2** th
 
 ![The download window: the red mark shows the item to choose](docs/images/download-to-device.png)
 
+### When the volumes stay and when they change
+
+Values you change on Stream Deck or the mixer screen are remembered on this computer without saving. The table shows what happens to them afterwards.
+
+| Situation | Volumes |
+| --- | --- |
+| The interface is switched off and on, or the computer restarts (TOPPING app closed) | **They stay.** The last values are sent again once the Stream Deck app is running. For a moment before that, you hear the older values stored in the interface. |
+| The TOPPING app starts, or you change the Mix view in it | **They change** to the values the app remembers. This also happens when the app starts with Windows. |
+| The TOPPING app starts while **Block the TOPPING app** is on | **They stay.** The app is closed at once and the last values are sent again. During **Allow for now** they change to the app's values. |
+| The interface is switched off and on while the Stream Deck app is closed | **They can change.** The interface starts with the values stored in it. |
+
+To have the same values in every case, set the volumes, close the TOPPING app and use **Save** on the mixer screen to overwrite the workspace the app opens. The same values are then stored in the app's workspace and in the interface.
+
 ## Requirements
 
 - Windows 10 or later
