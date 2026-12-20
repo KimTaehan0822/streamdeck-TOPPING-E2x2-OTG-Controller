@@ -1,4 +1,5 @@
 import { statSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import streamDeck, { type SingletonAction } from '@elgato/streamdeck'
 import type { JsonObject } from '@elgato/utils'
 import { appRestartActions } from './actions/app-restart.js'
@@ -15,7 +16,9 @@ import { autosave } from './state/autosave.js'
 import { copyFiles } from './state/copies.js'
 import { appRunning } from './workspace/app.js'
 import { AppGuard } from './workspace/app-block.js'
-import { currentWorkspacePath } from './workspace/tpwork.js'
+import { currentWorkspacePath, WORKSPACE_DIR } from './workspace/tpwork.js'
+import { MixerServer, portOf } from './web/server.js'
+import type { Language } from './web/view.js'
 
 // The Stream Deck app keeps no console output; send errors to the plugin's logs folder instead.
 console.error = (...args: unknown[]) => streamDeck.logger.error(args.map(String).join(' '))
@@ -47,11 +50,25 @@ const saver = autosave(connection, copyFiles(UUID, 'mixer-state.json'))
 const guard = new AppGuard({ files: copyFiles(UUID, 'app-block.json'), resend: () => connection.resend(), flush: () => saver.flush(true) })
 guard.onChange(() => connection.redraw()) // the restart keys show BLOCKED
 
+/** The language picked on the settings screens; "auto" and anything unknown follow the Stream Deck app. */
+let language: unknown
+const LANGUAGES: readonly unknown[] = ['ko', 'en', 'ja'] satisfies Language[]
+const mixer = new MixerServer({
+	conn: connection,
+	guard,
+	dir: WORKSPACE_DIR,
+	pageDir: fileURLToPath(new URL('../mixer/', import.meta.url)),
+	language: () => [language, streamDeck.info.application.language].find((l): l is Language => LANGUAGES.includes(l)) ?? 'en',
+})
+
 // Every action group is listed here (and in the manifest).
 export const actions: SingletonAction[] = [...toggleActions(connection), ...faderActions(connection), ...gainActions(connection), ...sourceActions(connection), ...workspaceActions(connection, guard), ...appRestartActions(connection, guard)]
 
-/** Global settings: the meter designs (dials, buttons) and the VU calibration; every key redraws with them. */
-function apply(g: { meterStyle?: unknown; meterStyleKey?: unknown; vuReference?: unknown; vuPeakOffset?: unknown }): void {
+/** Global settings: the meter designs (dials, buttons), the VU calibration, the language and the port of the mixer screen; every key redraws with them. */
+function apply(g: { meterStyle?: unknown; meterStyleKey?: unknown; vuReference?: unknown; vuPeakOffset?: unknown; language?: unknown; mixerPort?: unknown }): void {
+	language = g.language
+	mixer.listen(portOf(g.mixerPort))
+	mixer.refresh()
 	setMeterStyles(g.meterStyle, g.meterStyleKey)
 	setVuCalibration(g.vuReference, g.vuPeakOffset)
 	connection.redraw()
@@ -74,6 +91,7 @@ connection.start()
 saver.start()
 void guard.start().catch((error) => console.error(error instanceof Error ? error.message : String(error)))
 process.on('exit', () => {
+	mixer.close()
 	guard.stop()
 	saver.stop()
 	connection.stop()
