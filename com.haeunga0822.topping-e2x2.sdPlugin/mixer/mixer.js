@@ -27,6 +27,9 @@ export function levelOf(db) {
 }
 
 /** The second press that turns 48V on: 'ask' first, 'confirm' from 0.5 to 4 s later. A double-click is 'ignore'd: it is one gesture, not a second decision. */
+/** The marks under every meter: dB and where the bar reaches it. */
+export const SCALE = [-24, -12, -6, 0].map((db) => [db, levelOf(db)])
+
 export function makeConfirm(now = Date.now) {
 	let asked = -Infinity
 	return () => {
@@ -121,6 +124,11 @@ export function hiddenHeard(state, levels) {
 
 const isOutput = (id) => !id.startsWith('lp')
 const dbText = (db) => (db === null ? '-∞ dB' : `${db > 0 ? '+' : ''}${db.toFixed(1)} dB`)
+/** The number beside a meter: the louder side; null and a missing level are silence. */
+export function meterText(l, r) {
+	const db = Math.max(l ?? -Infinity, r ?? -Infinity)
+	return dbText(db === -Infinity ? null : Math.round(db * 10) / 10 || 0) // || 0: no -0.0
+}
 /** The louder side; null when both are silent. */
 const top = ([l, r]) => (l === null ? r : r === null ? l : Math.max(l, r))
 
@@ -321,8 +329,18 @@ function start() {
 
 	function meter(index) {
 		const bars = [h('i'), h('i')]
-		meters.push(() => bars.forEach((b, i) => b.style.setProperty('--l', levelOf(levels[index * 2 + i] ?? null))))
-		return h('div', { class: 'meter', 'aria-hidden': 'true' }, ...bars)
+		const reading = h('span', { class: 'lv' })
+		meters.push(() => {
+			bars.forEach((b, i) => b.style.setProperty('--l', levelOf(levels[index * 2 + i] ?? null)))
+			const text = meterText(levels[index * 2], levels[index * 2 + 1])
+			if (reading.textContent !== text) reading.textContent = text
+		})
+		const scale = h('div', { class: 'scale' }, ...SCALE.map(([db, at]) => {
+			const mark = h('span', db === -6 ? { class: 'minor' } : {}, String(db))
+			mark.style.setProperty('--at', at)
+			return mark
+		}))
+		return h('div', { class: 'meter', 'aria-hidden': 'true' }, ...bars, reading, scale)
 	}
 
 	// --- dialogs ---

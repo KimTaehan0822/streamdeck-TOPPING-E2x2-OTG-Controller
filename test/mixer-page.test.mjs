@@ -4,7 +4,7 @@ import test from 'node:test'
 
 const DIR = '../com.haeunga0822.topping-e2x2.sdPlugin/mixer/'
 const { TEXT } = await import(DIR + 'i18n.js')
-const { chooseWorkspace, levelOf, makeConfirm, makeSender, parseDb } = await import(DIR + 'mixer.js')
+const { SCALE, chooseWorkspace, levelOf, makeConfirm, meterText, makeSender, parseDb } = await import(DIR + 'mixer.js')
 const read = (f) => readFileSync(new URL(DIR + f, import.meta.url), 'utf8')
 
 test('every text has Korean, English and Japanese', () => {
@@ -170,4 +170,26 @@ test('itemNames: the user names win, the rest keep the original; every item of t
 	assert.equal(hiddenHeard(state(['route.out12']), quiet.with(12, -20)), true)
 	assert.equal(hiddenHeard(state(['mix.0']), quiet), true) // an output plays this Mix
 	assert.equal(hiddenHeard(state(['mix.1']), quiet), false)
+})
+
+test('meterText: the louder side, silence as -∞', () => {
+	assert.equal(meterText(-37.2, -38.6), '-37.2 dB')
+	assert.equal(meterText(null, -41), '-41.0 dB')
+	assert.equal(meterText(-0.04, -3), '0.0 dB')
+	assert.equal(meterText(2, 1.5), '+2.0 dB')
+	assert.equal(meterText(null, null), '-∞ dB')
+	assert.equal(meterText(undefined, undefined), '-∞ dB') // before the first meters came
+})
+
+test('the marks beside a meter sit where the bar reaches that level', () => {
+	assert.deepEqual(SCALE.map(([db, at]) => [db, at]), [[-24, 0.44], [-12, 0.68], [-6, 0.84], [0, 1]])
+})
+
+test('meters do not animate: a transition on every report keeps the window redrawing all the time', () => {
+	const css = read('mixer.css')
+	assert.doesNotMatch(css, /\.meter[^{]*\{[^}]*transition/)
+})
+
+test('Korean name of direct monitoring', () => {
+	assert.equal(TEXT.monitor[0], '모니터링')
 })

@@ -7,7 +7,7 @@
 </head>
 <body>
 <h1>Controller for TOPPING E2x2 OTG Stream Deck プラグイン 取扱説明書</h1>
-<p><time datetime="2026-12-20">2026-12-20 (v2.0.0)</time></p>
+<p><time datetime="2026-12-21">2026-12-21 (v2.1.0)</time></p>
 <p>Elgato Stream Deck のキーとダイヤルで <strong>TOPPING E2x2 OTG</strong> のミキサーを操作するプラグインです。デバイスと USB(HID)で直接通信します。キーごとに Mix とチャンネルを決めておけば、TOPPING アプリにどの Mix が表示されていても、決めた対象だけが動きます。</p>
 <p>作者: <strong>김탄2 (Kimtan2)</strong></p>
 
@@ -169,12 +169,23 @@
 <li><p><strong>OBS の中に置く</strong>: OBS の <strong>ドック</strong> → <strong>カスタムブラウザドック</strong> に同じアドレスを入れます。幅が狭いときは Mix をタブで1つずつ表示します。</p></li>
 <li><p><strong>操作</strong>: フェーダーをダブルクリックすると 0 dB になります。dB の数字を押すと、値の入力や Pan、LINK、ソロ、位相の変更ができます。</p></li>
 <li><p><strong>48V</strong> は一度押すと確認が出て、4秒以内にもう一度押すとオンになります。</p></li>
+<li><p><strong>メーター</strong>: 各メーターの右に現在のレベルが dB で、下に −24、−12、−6、0 の目盛りが表示されます。</p></li>
 <li><p><strong>値の保存</strong>: 変更は1秒以内にこのパソコンに保存されます。デバイスの電源を入れ直したりプラグインが再起動したりしたときは、TOPPING アプリが閉じていれば最後の値を送り直します。</p></li>
 <li><p><strong>名前の変更</strong>: 上の <strong>名前・非表示の編集</strong> を押すと、Mix、チャンネル、入力、出力、ループバックの名前を40文字まで変えられます。入力するとすぐに変わり、Stream Deck のキーにも表示されます。キーの設定で名前を入れたキーでは、その名前が優先されます。空にすると元の名前に戻ります。</p></li>
 <li><p><strong>元の名前の表示</strong>: 上の <strong>名前: 自分で付けた名前</strong> ボタンを押すと、この画面だけ元の名前(Mix A、Playback 1/2 など)になり、もう一度押すと戻ります。名前にマウスを重ねると、もう一方の名前が出ます。</p></li>
 <li><p><strong>非表示</strong>: 編集中に <strong>隠す</strong> を押すと、その項目が画面から消えます。音と Stream Deck のキーはそのままです。非表示の項目で音が出ていると、編集ボタンに表示されます。戻すには編集ボタンを押して <strong>表示する</strong> を押してください。</p></li>
 <li><p>名前と非表示は <strong>ワークスペースごとに</strong> 保存されます。名前は TOPPING アプリと共有します(アプリに欄がない Mix の名前を除く)。アプリの起動中は、アプリを閉じた後に反映されます。</p></li>
 <li><p><strong>ポート番号</strong>: キーに <code>PORT IN USE</code> と出たら、別のプログラムが 8756 番を使っています。キーの設定で番号を変え、OBS に入れたアドレスも直してください。</p></li>
+</ul>
+</section>
+
+<section><h2>Stream Deck なしで使う: ミキサープログラム</h2>
+<p>Stream Deck のないパソコンでは、別にインストールする <a href="https://github.com/KimTaehan0822/Mixer-for-TOPPING-E2x2-OTG">Mixer for TOPPING E2x2 OTG</a> を使えます。このミキサー画面と同じ画面を Windows のウィンドウで開き、ウィンドウを閉じてもトレイに残ります。インストーラーは<a href="https://github.com/KimTaehan0822/Mixer-for-TOPPING-E2x2-OTG/releases/latest">リリースページ</a>から入手してください。</p>
+<ul>
+<li><p>両方が起動しているとき、ミキサープログラムはデバイスを直接操作せず、このプラグインと<strong>連携</strong>します。ミキサーのウィンドウで変えた値は Stream Deck のキーに、キーで変えた値はミキサーのウィンドウにすぐ反映されます。プラグイン 2.0.0 以降が必要です。</p></li>
+<li><p>プラグインが終了すると、5 秒後からミキサープログラムがプラグインの最後の値で動作を引き継ぎます。</p></li>
+<li><p>ミキサープログラムの OBS ドック用アドレスは <code>http://127.0.0.1:8757/</code> です (プラグインは 8756)。</p></li>
+<li><p>TOPPING アプリで保存したワークスペースが 1 つ必要です。インストーラーには署名がないため、初回起動時に Windows の警告が出ることがあります。</p></li>
 </ul>
 </section>
 

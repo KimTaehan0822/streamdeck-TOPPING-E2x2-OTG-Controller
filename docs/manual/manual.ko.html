@@ -7,7 +7,7 @@
 </head>
 <body>
 <h1>Controller for TOPPING E2x2 OTG 스트림덱 플러그인 사용설명서</h1>
-<p><time datetime="2026-12-20">2026-12-20 (v2.0.0)</time></p>
+<p><time datetime="2026-12-21">2026-12-21 (v2.1.0)</time></p>
 <p>Elgato Stream Deck의 키와 다이얼로 <strong>TOPPING E2x2 OTG</strong> 믹서를 조작하는 플러그인입니다. 장치와 USB(HID)로 직접 통신합니다. 키마다 Mix와 채널을 정해 두면, 토핑 앱 화면에 어떤 Mix가 떠 있든 정해 둔 대상만 움직입니다.</p>
 <p>만든 사람: <strong>김탄2</strong></p>
 
@@ -169,12 +169,23 @@
 <li><p><strong>OBS 안에 두기</strong>: OBS의 <strong>독</strong> → <strong>사용자 지정 브라우저 독</strong>에 같은 주소를 넣습니다. 폭이 좁으면 Mix를 탭으로 하나씩 보여 줍니다.</p></li>
 <li><p><strong>조작</strong>: 페이더를 더블클릭하면 0 dB가 됩니다. dB 숫자를 누르면 값을 직접 적거나 Pan, LINK, 솔로, 위상을 바꿀 수 있습니다.</p></li>
 <li><p><strong>48V</strong>는 한 번 누르면 확인 문구가 뜨고, 4초 안에 한 번 더 눌러야 켜집니다.</p></li>
+<li><p><strong>미터</strong>: 미터마다 오른쪽에 지금 레벨이 dB 숫자로, 아래에 −24, −12, −6, 0 눈금이 나옵니다.</p></li>
 <li><p><strong>값 보관</strong>: 바꾼 값은 1초 안에 이 컴퓨터에 저장됩니다. 장치를 껐다 켜거나 플러그인이 다시 시작되면, TOPPING 앱이 꺼져 있을 때 마지막 값을 다시 보냅니다.</p></li>
 <li><p><strong>이름 바꾸기</strong>: 위쪽의 <strong>이름·숨김 편집</strong>을 누르면 Mix, 채널, 입력, 출력, 루프백의 이름을 40자까지 바꿀 수 있습니다. 적는 대로 바로 바뀌고 스트림덱 키에도 나옵니다. 키 설정에 이름을 따로 적은 키는 그 이름이 먼저입니다. 칸을 비우면 원래 이름으로 돌아갑니다.</p></li>
 <li><p><strong>원래 이름 보기</strong>: 위쪽의 <strong>이름: 내가 정한 이름</strong> 버튼을 누르면 이 화면만 원래 이름(Mix A, Playback 1/2 등)으로 바뀌고, 다시 누르면 돌아옵니다. 이름에 마우스를 올리면 다른 쪽 이름이 나옵니다.</p></li>
 <li><p><strong>숨기기</strong>: 편집 중에 <strong>숨기기</strong>를 누르면 그 항목이 화면에서 빠집니다. 소리와 스트림덱 키는 그대로입니다. 숨긴 항목에서 소리가 나면 편집 버튼에 표시됩니다. 되돌리려면 편집을 누르고 <strong>보이기</strong>를 누르세요.</p></li>
 <li><p>이름과 숨김은 <strong>작업 공간마다 따로</strong> 저장됩니다. 이름은 TOPPING 앱과 함께 씁니다(앱에는 이름 칸이 없는 Mix 이름은 제외). 앱이 켜져 있으면 앱을 끈 뒤에 들어갑니다.</p></li>
 <li><p><strong>포트 번호</strong>: 키에 <code>PORT IN USE</code>가 뜨면 다른 프로그램이 8756번을 쓰는 것입니다. 키 설정에서 번호를 바꾸고, OBS에 넣은 주소도 고치세요.</p></li>
+</ul>
+</section>
+
+<section><h2>스트림덱 없이 쓰기: 믹서 프로그램</h2>
+<p>스트림덱이 없는 컴퓨터에서는 따로 설치하는 <a href="https://github.com/KimTaehan0822/Mixer-for-TOPPING-E2x2-OTG">Mixer for TOPPING E2x2 OTG</a>를 쓸 수 있습니다. 이 믹서 화면과 같은 화면을 윈도우 프로그램 창으로 열고, 창을 닫으면 트레이에 남습니다. 설치 파일은 <a href="https://github.com/KimTaehan0822/Mixer-for-TOPPING-E2x2-OTG/releases/latest">릴리즈 페이지</a>에서 받으세요.</p>
+<ul>
+<li><p>두 프로그램이 함께 켜져 있으면 믹서 프로그램은 장치를 직접 조작하지 않고 이 플러그인과 <strong>연동</strong>합니다. 믹서 창에서 바꾼 값은 스트림덱 키에, 키에서 바꾼 값은 믹서 창에 바로 보입니다. 플러그인 2.0.0 이상이 필요합니다.</p></li>
+<li><p>플러그인이 꺼지면 5초 뒤부터 믹서 프로그램이 플러그인의 마지막 값으로 이어서 동작합니다.</p></li>
+<li><p>믹서 프로그램의 OBS 독 주소는 <code>http://127.0.0.1:8757/</code>입니다(플러그인은 8756).</p></li>
+<li><p>TOPPING 앱에서 저장한 작업 공간이 하나 있어야 합니다. 설치 파일에 서명이 없어서 처음 실행할 때 윈도우 경고가 뜰 수 있습니다.</p></li>
 </ul>
 </section>
 

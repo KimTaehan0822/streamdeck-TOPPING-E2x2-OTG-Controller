@@ -121,12 +121,22 @@ A mixer screen you can use in place of the TOPPING app. Volume and mute for Mix 
 - **Keep it in OBS**: add the same address under **Docks** → **Custom Browser Docks**. In a narrow dock the Mixes become tabs.
 - **Controls**: double-click a fader for 0 dB. Click the dB value to type a level or to change Pan, LINK, solo and phase.
 - **48V** asks first: press it again within 4 seconds to turn it on.
+- **Meters**: every meter shows the current level in dB on its right, with marks at −24, −12, −6 and 0 below.
 - **Values are kept**: changes are saved on this computer within a second. After the device is switched off and on, or the plugin restarts, the last values are sent again while the TOPPING app is closed.
 - **Rename**: press **Edit names** at the top to rename the Mixes, channels, inputs, outputs and loopbacks, up to 40 characters. Names change as you type, on the Stream Deck keys too. A name typed in a key's own settings comes first on that key. An empty field brings the original name back.
 - **See the original names**: press **Name: mine** at the top to show the original names (Mix A, Playback 1/2 and so on) on this screen only; press it again to go back. The tooltip of a name shows the other one.
 - **Hide**: while editing, press **Hide** to take an item off the screen. The sound and the Stream Deck keys stay as they are. If a hidden item makes sound, the edit button says so. To bring it back, press the edit button, then **Show**.
 - Names and hidden items are kept **per workspace**. The names are shared with the TOPPING app, except Mix names, which the app has no place for. While the app is running, it gets them after it closes.
 - **Port**: if the key shows `PORT IN USE`, another program uses port 8756. Pick another number in the key's settings, and change the address in OBS too.
+
+### Without a Stream Deck: the mixer program
+
+On a computer without a Stream Deck you can use [Mixer for TOPPING E2x2 OTG](https://github.com/KimTaehan0822/Mixer-for-TOPPING-E2x2-OTG), installed separately. It opens the same screen as this mixer screen in its own Windows window and stays in the tray when the window is closed. Get the installer from its [releases page](https://github.com/KimTaehan0822/Mixer-for-TOPPING-E2x2-OTG/releases/latest).
+
+- When both run, the mixer program does not control the device itself but **works through this plugin**: changes in the mixer window show on the Stream Deck keys at once, and changes on the keys show in the mixer window. This needs plugin 2.0.0 or later.
+- When the plugin stops, the mixer program carries on with the plugin's last values after 5 seconds.
+- The mixer program's address for OBS docks is `http://127.0.0.1:8757/` (the plugin uses 8756).
+- It needs one workspace saved in the TOPPING app. The installer is not signed, so Windows may show a warning the first time it starts.
 
 ### Block the TOPPING app
 
