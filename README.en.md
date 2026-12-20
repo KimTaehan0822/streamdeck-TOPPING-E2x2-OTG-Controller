@@ -2,7 +2,7 @@
 
 [한국어](README.md) | **English** | [日本語](README.ja.md)
 
-A plugin that controls the **TOPPING E2x2 OTG** mixer with the keys and dials of an Elgato Stream Deck. It talks to the device directly over USB (HID). You choose a Mix and a channel for each key, and the key moves only that target, whichever Mix the TOPPING app happens to be showing.
+A plugin that controls the **TOPPING E2x2 OTG** mixer with the keys and dials of an Elgato Stream Deck, and with a [mixer screen](#mixer-screen) that opens in a browser or in OBS. It talks to the device directly over USB (HID). You choose a Mix and a channel for each key, and the key moves only that target, whichever Mix the TOPPING app happens to be showing.
 
 ## Download
 
@@ -24,15 +24,28 @@ The device does not report its current mixer values. So the plugin keeps the mix
 
 ### Recommended workflow
 
-1. Use Stream Deck as your main control. **(Important) This Stream Deck plugin and the TOPPING Control Center app do not sync with each other in real time.**
-2. To make the TOPPING app show the same values, press a **TOPPING app restart key** (토핑 앱 다시 켜기) in **Match TOPPING app settings** mode. Save and Load keys do the same when pressed while **Restart the TOPPING app to match** is on.
+Pick one of two ways. If you do not need the TOPPING app screen, **way 2** is easier.
 
-   > ⚠ **The TOPPING app closes and opens again for 2-3 seconds.** Changes made in the app but not saved there are lost.
+#### Way 1: the official TOPPING app together with the plugin
 
-3. Overwrote the wrong values? The same key's **Undo to the previous version** mode puts back the version from before.
-4. Changed values in the TOPPING app itself? Save the workspace in the app, and the plugin reads it again.
+**(Important) This Stream Deck plugin and the TOPPING Control Center app do not sync with each other in real time.** After a change you have to save it yourself.
 
-To keep the values after the interface is switched off and on, keep **Also store on the device** on for the save key, or click the **download icon** to the right of the workspace name at the top of the app, choose **"Save the current workspace and download to the device"** and click **OK**.
+1. **Changed something in the TOPPING app?** Save the workspace in the app. Only then does the plugin read the new values.
+2. **Changed something on Stream Deck or the mixer screen?** Press a **TOPPING app restart** key in **Match TOPPING app settings** mode. A Save key does the same while **Restart the TOPPING app to match** is on.
+3. Overwrote the wrong values? The restart key's **Undo to the previous version** mode puts back the version from before.
+
+> ⚠ Step 2 **closes the TOPPING app and opens it again, which takes 2-3 seconds.** Changes made in the app but not saved there are lost.
+
+#### Way 2: only the plugin's mixer screen (TOPPING app closed)
+
+The Stream Deck keys and the mixer screen show **the same values in real time**, and the last values are remembered without saving.
+
+1. Close the TOPPING app and open the mixer screen with an **Open mixer screen** key. If keys show `SETUP`, load a workspace at the top of the mixer screen. If you have no saved workspace at all, make one in the TOPPING app first; this is needed only once.
+2. Turn off **Restart the TOPPING app to match** on your Save and Load keys. While it is on, pressing them starts the TOPPING app.
+3. To keep the app from starting by itself, turn on **Block the TOPPING app** on the mixer screen. While it blocks, the app stays closed even if the option in step 2 is on. **Always press Allow for now before a firmware update.**
+4. To switch between several setups, keep each one as a workspace with **Save** on the mixer screen.
+
+Keeping the values after the interface is switched off and on: with **way 2** there is nothing to do, because the last values are sent again while the Stream Deck app is running. With **way 1**, or when you use the interface without this computer, keep **Also store on the device** on for the save key, or click the **download icon** to the right of the workspace name at the top of the app, choose **"Save the current workspace and download to the device"** and click **OK**.
 
 ![The download window: the red mark shows the item to choose](docs/images/download-to-device.png)
 
@@ -89,6 +102,8 @@ Output Source Select has three ways to work: cycle the Mix A → B → C → D, 
 
 A mixer screen you can use in place of the TOPPING app. Volume and mute for Mix A to D, the inputs, outputs, loopbacks and level meters are on one page, and it shows **the same values as the Stream Deck keys in real time**.
 
+![Mixer screen](docs/images/mixer-screen.en.png)
+
 - **Open it**: press an **Open mixer screen** key or the **Open mixer screen** button in the settings of any key, or open `http://127.0.0.1:8756/` in a browser. The Stream Deck app must be running, and the page opens on this computer only.
 - **Keep it in OBS**: add the same address under **Docks** → **Custom Browser Docks**. In a narrow dock the Mixes become tabs.
 - **Controls**: double-click a fader for 0 dB. Click the dB value to type a level or to change Pan, LINK, solo and phase.
@@ -115,7 +130,7 @@ While the TOPPING app is running, its values and the plugin's can differ. Turn o
 - A meter moves **only while sound is playing**.
 - There is one meter per channel. A Mix channel key shows that channel's own meter (OTG and IN included), a loopback shows the loopback's meter, and an output (Out 1/2, Mobile Out, S/PDIF) shows the output's meter.
 - The volume key, the 2-key fader and the VU dial do not let you pick L or R: they always act on both sides (the pair).
-- Every channel key shows the text you type in its **Name** field (empty means the default name, 24 characters at most).
+- Every channel key shows the text you type in its **Name** field (empty means the name set on the mixer screen, or the default name if there is none; 24 characters at most).
 
 ## Known limitations
 

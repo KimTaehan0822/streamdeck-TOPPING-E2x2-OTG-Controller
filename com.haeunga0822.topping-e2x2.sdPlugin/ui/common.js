@@ -10,6 +10,7 @@ const NOTICE = `
 	.notice details { margin-top: 6px; }
 	.notice summary { cursor: pointer; color: #e2b23a; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; user-select: none; }
 	.notice summary:hover { color: #ffd36a; }
+	.notice h4 { margin: 10px 0 4px; color: #f0f0f0; font-size: 9pt; }
 	.notice ol { margin: 6px 0 0; padding-left: 18px; }
 	.notice.danger { border-left-color: #e5483e; }
 	.notice.danger b, .notice.danger summary { color: #e5483e; }
@@ -21,11 +22,19 @@ const NOTICE = `
 <div class="notice">
 	<b>Heads up:</b> <span>values changed from Stream Deck are not shown in the TOPPING app, and the app can overwrite them (it goes back to the values it remembers when you change the Mix view or restart it).</span>
 	<details><summary>Recommended workflow</summary>
+	<h4>Way 1: the official TOPPING app together with the plugin</h4>
+	<b>(Important) This Stream Deck plugin and the TOPPING Control Center app do not sync with each other in real time.</b> <span>After a change you have to save it yourself.</span>
 	<ol>
-		<li><span>Use Stream Deck as your main control.</span> <b>(Important) This Stream Deck plugin and the TOPPING Control Center app do not sync with each other in real time.</b></li>
-		<li><span>To make the TOPPING app show the same values, press a TOPPING app restart key in "Match TOPPING app settings" mode. Save and Load keys do it too while "Restart the TOPPING app to match" is on.</span> <b>The TOPPING app closes and opens again for 2-3 seconds, and changes not saved in the app are lost.</b></li>
+		<li><span>Changed values in the TOPPING app? Save the workspace in the app. Only then does the plugin read the new values.</span></li>
+		<li><span>Changed values on Stream Deck or the mixer screen? Press a TOPPING app restart key in "Match TOPPING app settings" mode. A Save key does it too while "Restart the TOPPING app to match" is on.</span> <b>The TOPPING app closes and opens again for 2-3 seconds, and changes not saved in the app are lost.</b></li>
 		<li><span>Overwrote the wrong values? The restart key's "Undo to the previous version" mode puts back the version from before.</span></li>
-		<li><span>Changed values in the TOPPING app itself? Save the workspace in the app, and the plugin reads it again.</span></li>
+	</ol>
+	<h4>Way 2: only the plugin's mixer screen (TOPPING app closed)</h4>
+	<span>The keys and the mixer screen show the same values in real time, and the last values are remembered without saving.</span>
+	<ol>
+		<li><span>Close the TOPPING app and press "Open mixer screen" below. If keys show SETUP, load a workspace at the top of the mixer screen.</span></li>
+		<li><span>Turn off "Restart the TOPPING app to match" on your Save and Load keys. While it is on, pressing them starts the TOPPING app.</span></li>
+		<li><span>To keep the app from starting by itself, turn on "Block the TOPPING app" on the mixer screen.</span> <b>Always press "Allow for now" before a firmware update.</b></li>
 	</ol></details>
 </div>
 <sdpi-item label="Language"><sdpi-select setting="language" global default="auto">
@@ -115,12 +124,7 @@ const TEXT = {
 		'この出力が別の Mix に切り替わると、キーもその Mix を操作します。Mix ごとに音量が違うため、音が急に大きくなることがあります。切り替える前に音量を下げ、聞くときは注意してください。出力が Mix 以外を鳴らしているときは、キーに NOT A MIX と表示され、何もしません。',
 	],
 	'Recommended workflow': ['권장 사용법', 'おすすめの手順'],
-	'Use Stream Deck as your main control.': ['스트림덱 위주로 사용합니다.', 'Stream Deck を中心に使います。'],
 	'(Important) This Stream Deck plugin and the TOPPING Control Center app do not sync with each other in real time.': ['(중요) 스트림덱 플러그인과 토핑 컨트롤 센터 앱은 서로 실시간 연동이 되지 않습니다.', '(重要) Stream Deck プラグインと TOPPING Control Center アプリは、お互いにリアルタイムでは連動しません。'],
-	'To make the TOPPING app show the same values, press a TOPPING app restart key in "Match TOPPING app settings" mode. Save and Load keys do it too while "Restart the TOPPING app to match" is on.': [
-		'TOPPING 앱 화면도 같은 값으로 맞추려면 "토핑 앱 다시 켜기" 키를 "토핑앱 설정 맞추기" 모드로 누릅니다. 저장·불러오기 키도 "토핑 앱 다시 켜서 맞추기"가 켜져 있으면 같은 일을 합니다.',
-		'TOPPING アプリの画面も同じ値に合わせるには、「토핑 앱 다시 켜기」(TOPPING アプリ再起動) キーを「TOPPINGアプリの設定を合わせる」モードで押します。保存・読み込みキーも「TOPPINGアプリを再起動して合わせる」がオンなら同じことをします。',
-	],
 	'The TOPPING app closes and opens again for 2-3 seconds, and changes not saved in the app are lost.': [
 		'이때 TOPPING 앱이 2~3초 꺼졌다 다시 켜지고, 앱에서 바꾸고 저장하지 않은 값은 사라집니다.',
 		'このとき TOPPING アプリが 2〜3 秒止まってから起動し直し、アプリで変えて保存していない値は失われます。',
@@ -129,9 +133,45 @@ const TEXT = {
 		'잘못 덮어썼다면 다시 켜기 키의 "직전으로 되돌리기" 모드로 바로 전 값을 되살립니다.',
 		'間違えて上書きしたときは、再起動キーの「直前に戻す」モードで直前の値に戻せます。',
 	],
-	'Changed values in the TOPPING app itself? Save the workspace in the app, and the plugin reads it again.': [
-		'TOPPING 앱에서 직접 값을 바꿨다면 앱에서 작업 공간을 저장하세요. 플러그인이 그 값을 다시 읽습니다.',
-		'TOPPING アプリで直接値を変えたときは、アプリでワークスペースを保存してください。プラグインがその値を読み直します。',
+	'Way 1: the official TOPPING app together with the plugin': [
+		'방법 1: TOPPING 공식 앱과 플러그인을 함께 쓰기',
+		'方法 1: TOPPING 公式アプリとプラグインを一緒に使う',
+	],
+	'After a change you have to save it yourself.': [
+		'값을 바꾼 뒤에는 직접 저장해야 합니다.',
+		'値を変えたら、自分で保存する必要があります。',
+	],
+	'Changed values in the TOPPING app? Save the workspace in the app. Only then does the plugin read the new values.': [
+		'TOPPING 앱에서 바꿨다면 앱에서 작업 공간을 저장하세요. 저장해야 플러그인이 새 값을 읽습니다.',
+		'TOPPING アプリで変えたときは、アプリでワークスペースを保存してください。保存するとプラグインが新しい値を読みます。',
+	],
+	'Changed values on Stream Deck or the mixer screen? Press a TOPPING app restart key in "Match TOPPING app settings" mode. A Save key does it too while "Restart the TOPPING app to match" is on.': [
+		'스트림덱이나 믹서 화면에서 바꿨다면 "토핑 앱 다시 켜기" 키를 "토핑앱 설정 맞추기" 모드로 누르세요. 저장 키도 "토핑 앱 다시 켜서 맞추기"가 켜져 있으면 같은 일을 합니다.',
+		'Stream Deck やミキサー画面で変えたときは、「TOPPING アプリ再起動」キーを「TOPPINGアプリの設定を合わせる」モードで押してください。保存キーも「TOPPINGアプリを再起動して合わせる」がオンなら同じことをします。',
+	],
+	'Way 2: only the plugin\'s mixer screen (TOPPING app closed)': [
+		'방법 2: 플러그인의 믹서 화면만 쓰기 (TOPPING 앱은 끄기)',
+		'方法 2: プラグインのミキサー画面だけを使う (TOPPING アプリは閉じる)',
+	],
+	'The keys and the mixer screen show the same values in real time, and the last values are remembered without saving.': [
+		'키와 믹서 화면이 실시간으로 같은 값을 보여 주고, 저장을 누르지 않아도 마지막 값을 기억합니다.',
+		'キーとミキサー画面がリアルタイムで同じ値を表示し、保存しなくても最後の値を覚えています。',
+	],
+	'Close the TOPPING app and press "Open mixer screen" below. If keys show SETUP, load a workspace at the top of the mixer screen.': [
+		'TOPPING 앱을 끄고 아래의 "믹서 화면 열기"를 누르세요. 키에 SETUP이 뜨면 믹서 화면 위쪽에서 작업 공간을 불러오세요.',
+		'TOPPING アプリを閉じ、下の「ミキサー画面を開く」を押してください。キーに SETUP と出たら、ミキサー画面の上でワークスペースを読み込んでください。',
+	],
+	'Turn off "Restart the TOPPING app to match" on your Save and Load keys. While it is on, pressing them starts the TOPPING app.': [
+		'저장·불러오기 키의 "토핑 앱 다시 켜서 맞추기"를 끄세요. 켜 두면 키를 누를 때 TOPPING 앱이 켜집니다.',
+		'保存・読み込みキーの「TOPPINGアプリを再起動して合わせる」をオフにしてください。オンのままだと、キーを押したときに TOPPING アプリが起動します。',
+	],
+	'To keep the app from starting by itself, turn on "Block the TOPPING app" on the mixer screen.': [
+		'앱이 저절로 켜지지 않게 하려면 믹서 화면의 "토핑 앱 막기"를 켜세요.',
+		'アプリが自動で起動しないようにするには、ミキサー画面の「TOPPING アプリをブロック」をオンにします。',
+	],
+	'Always press "Allow for now" before a firmware update.': [
+		'펌웨어를 업데이트하기 전에는 반드시 "잠깐 허용"을 누르세요.',
+		'ファームウェアを更新する前に、必ず「一時的に許可」を押してください。',
 	],
 	'48V phantom power:': ['48V 팬텀 전원:', '48V ファンタム電源:'],
 	'it can damage ribbon and some dynamic microphones, and it can pop speakers. Turn it on only with a condenser microphone connected, and turn the monitor level down first. The plugin sends it to the device straight away.': [

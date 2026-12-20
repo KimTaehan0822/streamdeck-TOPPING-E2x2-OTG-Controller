@@ -27,6 +27,26 @@
 <p>The device does not report its current mixer values. So the plugin keeps the values itself. While the TOPPING app is running, it reads the app's workspace file (<code>.TPwork</code>) to stay in sync; while the app is closed, it sends the last values to the device again. When you switch the Mix view in the app or restart the app, the app sends its own values to the device again. To make the app match the values set on Stream Deck, use the <strong>TOPPING app restart</strong> key (see below). <strong>The TOPPING app then closes and opens again for 2-3 seconds.</strong></p>
 </section>
 
+<section><h2>Recommended workflow</h2>
+<p>Pick one of two ways. If you do not need the TOPPING app screen, <strong>way 2</strong> is easier.</p>
+<h3>Way 1: the official TOPPING app together with the plugin</h3>
+<p><strong>(Important) This Stream Deck plugin and the TOPPING Control Center app do not sync with each other in real time.</strong> After a change you have to save it yourself.</p>
+<ol>
+<li><p><strong>Changed something in the TOPPING app?</strong> Save the workspace in the app. Only then does the plugin read the new values.</p></li>
+<li><p><strong>Changed something on Stream Deck or the mixer screen?</strong> Press a <strong>TOPPING app restart</strong> key in <strong>Match TOPPING app settings</strong> mode. A Save key does the same while <strong>Restart the TOPPING app to match</strong> is on.</p></li>
+<li><p>Overwrote the wrong values? The restart key's <strong>Undo to the previous version</strong> mode puts back the version from before.</p></li>
+</ol>
+<p>⚠ Step 2 <strong>closes the TOPPING app and opens it again, which takes 2-3 seconds.</strong> Changes made in the app but not saved there are lost.</p>
+<h3>Way 2: only the plugin's mixer screen (TOPPING app closed)</h3>
+<p>The Stream Deck keys and the mixer screen show <strong>the same values in real time</strong>, and the last values are remembered without saving.</p>
+<ol>
+<li><p>Close the TOPPING app and open the mixer screen with an <strong>Open mixer screen</strong> key. If keys show <code>SETUP</code>, load a workspace at the top of the mixer screen. If you have no saved workspace at all, make one in the TOPPING app first; this is needed only once.</p></li>
+<li><p>Turn off <strong>Restart the TOPPING app to match</strong> on your Save and Load keys. While it is on, pressing them starts the TOPPING app.</p></li>
+<li><p>To keep the app from starting by itself, turn on <strong>Block the TOPPING app</strong> on the mixer screen. While it blocks, the app stays closed even if the option in step 2 is on. <strong>Always press Allow for now before a firmware update.</strong></p></li>
+<li><p>To switch between several setups, keep each one as a workspace with <strong>Save</strong> on the mixer screen.</p></li>
+</ol>
+</section>
+
 <section><h2>Step 1: Install the plugin</h2>
 <ol>
 <li><p>Double-click <code>TOPPING-E2x2-OTG.streamDeckPlugin</code>.</p></li>
@@ -90,7 +110,7 @@
 <p><strong>Also move in</strong> (Fader, Button fader, VU dial): tick other Mixes in this field, shown for a Mix channel, and the same channel in those Mixes moves along with this key. Steps move them all by the same dB, so the differences between the Mixes stay, and they stop together when one reaches +12 dB. A Mix that is fully off (-∞) is not switched on, and on the way down the linked Mixes stop at -60 dB. <strong>Setting a fixed level puts every linked Mix at that level (Mixes that were off come on too).</strong> Mute is not linked. The key shows <code>A+B</code> instead of <code>MIX A</code>; the volume and the meter are those of the first Mix. Faders moved in the TOPPING app are not followed.</p>
 <p><strong>Follow an output (the Mix it plays now)</strong> (Fader, Button fader, VU dial, Mute, Pan, Pan dial, LINK): pick it at the bottom of the <strong>Mix</strong> list and choose the <strong>Output to follow</strong> (Out 1/2, Mobile Out, S/PDIF). The key acts on the channel in whichever of Mix A to D that output plays now, and its Mix label follows. <strong>Each Mix has its own levels, so when the output switches to another Mix the sound can suddenly get louder. Turn the volume down before switching, and listen with care.</strong> If the output plays something other than a Mix, the key shows <code>NOT A MIX</code> and does nothing.</p>
 <p>A channel with LINK off has separate L and R. Then Mute, Solo and Pan keys can pick <strong>Both (pair)</strong>, <strong>L only</strong> or <strong>R only</strong> under <strong>Side</strong>. Volume keys, Button fader and VU dial always act on both sides.</p>
-<p>Every channel key shows the text in its <strong>Name</strong> field. Leave it empty for the default name (24 characters at most).</p>
+<p>Every channel key shows the text in its <strong>Name</strong> field. Leave it empty for the name set on the mixer screen, or the default name if there is none (24 characters at most).</p>
 </section>
 
 <section><h2>Output Source Select</h2>
