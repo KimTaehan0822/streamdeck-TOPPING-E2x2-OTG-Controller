@@ -5,7 +5,7 @@ import { decodeReport, encodeReport } from '../dist/protocol/report.js'
 import { diffReports, stateReports } from '../dist/state/crosspoints.js'
 import { emptyState } from '../dist/state/mixer-state.js'
 
-function setup(openImpl, initial) {
+function setup(openImpl, initial, deps = {}) {
 	let t = 0
 	const timers = []
 	let watched
@@ -38,6 +38,7 @@ function setup(openImpl, initial) {
 		// a function stands in for a read that changes (or throws) over time
 		read: () => (typeof initial === 'function' ? initial() : initial),
 		watch: (cb) => ((watched = cb), () => {}),
+		...deps,
 	})
 	const advance = (ms) => {
 		const end = t + ms
@@ -243,4 +244,94 @@ test('device buttons update the state without sending (capture 2026-11-14: INST,
 	// the knob (35 03) is not modelled: ignored
 	port.data(Buffer.from('22332001013503000000039943667700', 'hex'))
 	assert.equal(conn.state.outputs.out12.gainBtn, true)
+})
+
+const withOut = (volL) => {
+	const s = emptyState()
+	s.outputs.out12.volL = volL
+	return s
+}
+const start = (deps, file = withOut(1)) => {
+	const t = setup((p) => p, file, { appRunning: () => false, ...deps })
+	t.conn.start()
+	t.advance(1000)
+	return t
+}
+
+test('start with the app closed sends the autosaved state', () => {
+	const { conn, port } = start({ saved: () => ({ state: withOut(1000), savedAt: 200 }), workspaceSavedAt: () => 100 })
+	assert.equal(conn.state.outputs.out12.volL, 1000)
+	assert.deepEqual(port.written, stateReports(withOut(1000)).map(encodeReport))
+})
+
+test('a workspace file newer than the autosave wins, and is sent', () => {
+	const { conn, port } = start({ saved: () => ({ state: withOut(1000), savedAt: 100 }), workspaceSavedAt: () => 200 })
+	assert.equal(conn.state.outputs.out12.volL, 1)
+	assert.equal(port.written.length, stateReports(conn.state).length)
+})
+
+test('a newer workspace file that cannot be read falls back to the autosave', () => {
+	const { conn } = start({ saved: () => ({ state: withOut(1000), savedAt: 100 }), workspaceSavedAt: () => 200 }, () => {
+		throw new Error('broken')
+	})
+	assert.equal(conn.state.outputs.out12.volL, 1000)
+})
+
+test('start with the app running reads the workspace and sends nothing', () => {
+	const { conn, port } = start({ appRunning: () => true, saved: () => ({ state: withOut(1000), savedAt: 200 }), workspaceSavedAt: () => 100 })
+	assert.equal(conn.state.outputs.out12.volL, 1)
+	assert.equal(port.written.length, 0)
+})
+
+test('no autosave and no workspace: nothing is sent', () => {
+	const { conn, port } = start({}, () => undefined)
+	assert.equal(conn.loaded, false)
+	assert.equal(port.written.length, 0)
+})
+
+test('workspace changes are ignored while followApp is false', () => {
+	let follow = false
+	const { conn, port, advance, watched } = setup((p) => p, withOut(1), { followApp: () => follow })
+	conn.start()
+	watched(withOut(2))
+	advance(100)
+	assert.equal(conn.state.outputs.out12.volL, 1)
+	assert.equal(port.written.length, 0)
+	follow = true
+	watched(withOut(2))
+	assert.equal(conn.state.outputs.out12.volL, 2)
+})
+
+test('changes made while disconnected are not replayed', () => {
+	let up = false
+	const { conn, port, advance } = setup((p) => (up ? p : undefined), withOut(1))
+	conn.start()
+	conn.update((s) => (s.outputs.out12.volL = 2000))
+	conn.update((s) => (s.outputs.out12.volL = 0))
+	up = true
+	advance(6000)
+	assert.deepEqual(port.written, stateReports(withOut(0)).map(encodeReport))
+})
+
+test('resend sends everything again', () => {
+	const { conn, port, advance } = setup((p) => p, withOut(1))
+	conn.start()
+	conn.resend()
+	advance(1000)
+	assert.equal(port.written.length, stateReports(withOut(1)).length)
+})
+
+test('rev moves on update, loadState, a followed workspace and a device button, not on meters', () => {
+	const { conn, port, watched } = setup((p) => p, withOut(1))
+	conn.start()
+	const moved = (f) => {
+		const before = conn.rev
+		f()
+		return conn.rev !== before
+	}
+	assert.ok(moved(() => conn.update((s) => (s.outputs.out12.volL = 5))))
+	assert.ok(moved(() => conn.loadState(withOut(6))))
+	assert.ok(moved(() => watched(withOut(7))))
+	assert.ok(moved(() => port.data(Buffer.from('22332001012103000000014cc1667700', 'hex'))))
+	assert.ok(!moved(() => port.data(Buffer.from('22332001013101FFFFFF391AFA667700', 'hex'))))
 })

@@ -17,6 +17,14 @@ export type ConnectionDeps = {
 	/** Reads the workspace the app has open right now; undefined when there is none. */
 	read?: () => MixerState | undefined
 	watch?: (onState: (s: MixerState) => void) => () => void
+	/** Asked once at start: while the TOPPING app runs it owns the values, so nothing is sent then (also the answer when unknown). */
+	appRunning?: () => boolean
+	/** The last state this plugin saved (see state/autosave.ts), with its file time. */
+	saved?: () => { state: MixerState; savedAt: number } | undefined
+	/** File time of the workspace `read` reads. */
+	workspaceSavedAt?: () => number | undefined
+	/** false: changes of the workspace file are ignored (a blocked TOPPING app rewrites it within a second of starting). */
+	followApp?: () => boolean
 }
 
 const RECONNECT_MS = 5000
@@ -27,6 +35,10 @@ const METER_CHECK_MS = 100
 export class E2x2Connection {
 	state: MixerState = emptyState()
 	online = false
+	/** Moves with every change of the mixer values, not with meters. */
+	rev = 0
+	/** The workspace file this plugin loaded last. */
+	workspaceName?: string
 	readonly meters = new Map<MeterChannel, number>()
 	/** The same meters in dBFS as the device sends them (-Infinity once they go quiet), for the shared meter designs. */
 	readonly meterDb = new Map<MeterChannel, number>()
@@ -46,8 +58,10 @@ export class E2x2Connection {
 	private readonly now: () => number
 	private readonly read: NonNullable<ConnectionDeps['read']>
 	private readonly watch: NonNullable<ConnectionDeps['watch']>
+	private readonly deps: ConnectionDeps
 
 	constructor(deps: ConnectionDeps = {}) {
+		this.deps = deps
 		this.open = deps.open ?? openE2x2
 		this.setIntervalFn = deps.setInterval ?? ((fn, ms) => setInterval(fn, ms))
 		this.setTimeoutFn = deps.setTimeout ?? ((fn, ms) => setTimeout(fn, ms))
@@ -66,22 +80,27 @@ export class E2x2Connection {
 		return () => this.listeners.delete(cb)
 	}
 
-	/** Connects, then follows the app's workspace; the device already holds what the app sent, so that state is not sent. */
+	/** Connects, then follows the app's workspace. While the app runs the device already holds what it sent; otherwise the last values are sent. */
 	start(): void {
 		this.stop()
-		this.readApp()
-		this.connect()
+		const owns = this.deps.appRunning?.() === false
+		const saved = owns ? this.deps.saved?.() : undefined
+		// a newer workspace file means the app was used while this plugin was not running
+		const stale = saved !== undefined && (this.deps.workspaceSavedAt?.() ?? 0) > saved.savedAt
+		if (saved && !stale) this.take(saved.state)
+		else if (!this.readApp() && saved) this.take(saved.state)
+		if (this.connect() && owns) this.resend()
 		this.stopWatch = this.watch((s) => {
+			if (this.deps.followApp?.() === false) return
 			// the app wrote its file (save or exit): make the device match it, as the keys will; a first read is what the device already holds
 			if (this.loaded) this.send(diffReports(this.state, s))
-			this.state = s
-			this.loaded = true
+			this.take(s)
 			this.emit()
 		})
 		this.timers.push(
 			this.setIntervalFn(() => {
 				if (!this.loaded && this.readApp()) this.emit()
-				if (!this.port && this.connect() && this.loaded) this.send(stateReports(this.state))
+				if (!this.port && this.connect()) this.resend()
 			}, RECONNECT_MS),
 			this.setIntervalFn(() => this.checkMeters(), METER_CHECK_MS),
 		)
@@ -96,10 +115,20 @@ export class E2x2Connection {
 	}
 
 	loadState(s: MixerState): void {
+		this.take(s)
+		this.resend()
+		this.emit()
+	}
+
+	/** Sends every value again (after a reconnect, or after something else wrote to the device). */
+	resend(): void {
+		if (this.loaded) this.send(stateReports(this.state))
+	}
+
+	private take(s: MixerState): void {
 		this.state = s
 		this.loaded = true
-		this.send(stateReports(s))
-		this.emit()
+		this.rev++
 	}
 
 	/** Does nothing until a workspace is loaded: a step from made-up defaults could jump the device. */
@@ -109,6 +138,7 @@ export class E2x2Connection {
 		mutator(next)
 		this.send(diffReports(this.state, next))
 		this.state = next
+		this.rev++
 		this.emit()
 	}
 
@@ -123,7 +153,7 @@ export class E2x2Connection {
 	private readApp(): boolean {
 		try {
 			const s = this.read()
-			if (s) (this.state = s), (this.loaded = true)
+			if (s) this.take(s)
 		} catch (err) {
 			console.error('could not read the workspace', err)
 		}
@@ -156,6 +186,7 @@ export class E2x2Connection {
 	}
 
 	private send(reports: Parameters<typeof encodeReport>[0][]): void {
+		if (!this.port) return // a reconnect sends the whole state; a queue kept until then would play old values first
 		this.queue.push(...reports.map(encodeReport))
 		this.pump()
 	}
@@ -196,6 +227,7 @@ export class E2x2Connection {
 		else if (group === OUTPUTS.out12.gain.group && item === OUTPUTS.out12.gain.item) this.state.outputs.out12.gainBtn = on
 		else return false
 		// the device already has the value, so nothing is sent
+		this.rev++
 		this.emit()
 		return true
 	}

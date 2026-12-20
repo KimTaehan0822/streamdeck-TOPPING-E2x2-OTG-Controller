@@ -30,7 +30,9 @@ export function overwriteNotice(dir: string, name: unknown, restart = false): st
 
 export function loadWorkspace(conn: E2x2Connection, dir: string, name: unknown): void {
 	if (!validName(name)) throw new Error('invalid workspace name')
-	conn.loadState(parseWorkspace(readFileSync(pathOf(dir, name), 'utf8')))
+	const state = parseWorkspace(readFileSync(pathOf(dir, name), 'utf8'))
+	conn.workspaceName = name
+	conn.loadState(state)
 }
 
 /** Writes the plugin's state as a new workspace, using the app's current file as the template for fields we do not model; `store` also keeps the values on the device. */

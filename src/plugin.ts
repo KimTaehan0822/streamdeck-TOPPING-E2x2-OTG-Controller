@@ -1,3 +1,4 @@
+import { statSync } from 'node:fs'
 import streamDeck, { type SingletonAction } from '@elgato/streamdeck'
 import type { JsonObject } from '@elgato/utils'
 import { appRestartActions } from './actions/app-restart.js'
@@ -10,12 +11,37 @@ import { E2x2Connection } from './connection.js'
 import { setMeterStyles } from './render/meter-style.js'
 import { setVuCalibration } from './render/meters/vu.js'
 import { backupFiles, settingsKeeper } from './runtime/settings-backup.js'
+import { autosave } from './state/autosave.js'
+import { copyFiles } from './state/copies.js'
+import { appRunning } from './workspace/app.js'
+import { currentWorkspacePath } from './workspace/tpwork.js'
 
 // The Stream Deck app keeps no console output; send errors to the plugin's logs folder instead.
 console.error = (...args: unknown[]) => streamDeck.logger.error(args.map(String).join(' '))
 console.info = (...args: unknown[]) => streamDeck.logger.info(args.map(String).join(' '))
 
-export const connection = new E2x2Connection()
+const UUID = 'com.haeunga0822.topping-e2x2'
+
+/** `fn()`, or `fallback` (logged) when it throws. */
+function attempt<T>(fn: () => T, fallback: T): T {
+	try {
+		return fn()
+	} catch (error) {
+		console.error(error instanceof Error ? error.message : String(error))
+		return fallback
+	}
+}
+
+export const connection: E2x2Connection = new E2x2Connection({
+	appRunning: () => attempt(appRunning, true),
+	saved: () => saver.load(),
+	workspaceSavedAt: () =>
+		attempt(() => {
+			const path = currentWorkspacePath()
+			return path ? statSync(path).mtimeMs : undefined
+		}, undefined),
+})
+const saver = autosave(connection, copyFiles(UUID, 'mixer-state.json'))
 
 // Every action group is listed here (and in the manifest).
 export const actions: SingletonAction[] = [...toggleActions(connection), ...faderActions(connection), ...gainActions(connection), ...sourceActions(connection), ...workspaceActions(connection), ...appRestartActions(connection)]
@@ -29,7 +55,7 @@ function apply(g: { meterStyle?: unknown; meterStyleKey?: unknown; vuReference?:
 
 /** The plugin's own copy of these settings, for when the app loses them (see ./runtime/settings-backup.ts). */
 const keeper = settingsKeeper({
-	files: backupFiles('com.haeunga0822.topping-e2x2'),
+	files: backupFiles(UUID),
 	get: () => streamDeck.settings.getGlobalSettings(),
 	set: (s) => streamDeck.settings.setGlobalSettings(s as JsonObject),
 	apply: apply,
@@ -41,4 +67,8 @@ await streamDeck.connect()
 streamDeck.ui.onDidAppear(() => void keeper.refresh())
 void keeper.start()
 connection.start()
-process.on('exit', () => connection.stop())
+saver.start()
+process.on('exit', () => {
+	saver.stop()
+	connection.stop()
+})

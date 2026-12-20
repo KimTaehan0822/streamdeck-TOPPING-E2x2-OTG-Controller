@@ -14,9 +14,6 @@ const warn = (text: string, level: 'danger' | 'info' = 'danger') => streamDeck.u
 
 @action({ UUID: 'com.haeunga0822.topping-e2x2.workspace' })
 class WorkspaceAction extends E2x2Action<JsonObject> {
-	/** The workspace file this plugin loaded last (shared by all keys); a key shows it as active. */
-	private loaded?: string
-
 	constructor(connection: E2x2Connection, private readonly dir: string) {
 		super(connection)
 	}
@@ -27,7 +24,7 @@ class WorkspaceAction extends E2x2Action<JsonObject> {
 		if (!name) return renderWorkspaceKey({ mode, name: '', active: false, overlay: 'setup' })
 		// a load key is the way out of "no workspace loaded", so it does not show that overlay
 		const overlay = mode === 'load' && ctx.overlay === 'config' ? 'none' : ctx.overlay
-		return renderWorkspaceKey({ mode, name, active: mode === 'load' && name === this.loaded, overlay })
+		return renderWorkspaceKey({ mode, name, active: mode === 'load' && name === this.connection.workspaceName, overlay })
 	}
 
 	override async onKeyDown(ev: KeyDownEvent<JsonObject>): Promise<void> {
@@ -38,7 +35,6 @@ class WorkspaceAction extends E2x2Action<JsonObject> {
 				saveWorkspace(this.connection, this.dir, name, ev.payload.settings.store !== false && ev.payload.settings.store !== 'false', restart)
 			} else {
 				loadWorkspace(this.connection, this.dir, name) // loadState redraws every key
-				this.loaded = name as string
 			}
 			// the app comes back with this workspace, so it shows what the keys show
 			if (restart) await restartApp(this.dir, name as string)

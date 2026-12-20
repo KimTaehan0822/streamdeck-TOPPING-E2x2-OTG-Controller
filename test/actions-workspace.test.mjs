@@ -33,6 +33,7 @@ test('load sends the whole state and replaces the plugin state', () => {
 	try {
 		loadWorkspace(t.conn, t.dir, 'Other')
 		assert.equal(t.conn.state.inputs.in1.gain, 1234)
+		assert.equal(t.conn.workspaceName, 'Other')
 		const expect = stateReports(parseWorkspace(readFileSync(join(t.dir, 'E2X2_OTG', 'E2X2_OTG_Other.TPwork'), 'utf8')))
 		assert.deepEqual(
 			t.port.written.map((b) => decodeReport(b)),

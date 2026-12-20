@@ -17,8 +17,11 @@ const CONFIG = 'sound_card_workspace_file.TPconfig'
 const WAIT_STEP_MS = 100
 const WAIT_MAX_MS = 5000
 
+/** Blocks for a moment: for a key press or the plugin start, not for a timer. */
+export const appRunning = (): boolean => execFileSync('tasklist', ['/FI', `IMAGENAME eq ${EXE}`, '/NH'], { encoding: 'utf8', windowsHide: true }).includes(EXE)
+
 const defaults: AppDeps = {
-	running: () => execFileSync('tasklist', ['/FI', `IMAGENAME eq ${EXE}`, '/NH'], { encoding: 'utf8', windowsHide: true }).includes(EXE),
+	running: appRunning,
 	kill: () => void execFileSync('taskkill', ['/F', '/IM', EXE], { windowsHide: true, stdio: 'ignore' }),
 	launch: (exe, cwd) => spawn(exe, ['--autostart'], { cwd, detached: true, stdio: 'ignore' }).unref(),
 	sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
