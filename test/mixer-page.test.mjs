@@ -4,7 +4,7 @@ import test from 'node:test'
 
 const DIR = '../com.haeunga0822.topping-e2x2.sdPlugin/mixer/'
 const { TEXT } = await import(DIR + 'i18n.js')
-const { levelOf, makeConfirm, makeSender, parseDb } = await import(DIR + 'mixer.js')
+const { chooseWorkspace, levelOf, makeConfirm, makeSender, parseDb } = await import(DIR + 'mixer.js')
 const read = (f) => readFileSync(new URL(DIR + f, import.meta.url), 'utf8')
 
 test('every text has Korean, English and Japanese', () => {
@@ -40,6 +40,13 @@ test('the markup fits the content security policy: no inline style, script or ha
 test('typed dB: numbers, signs, a decimal comma and silence are read, anything else is not', () => {
 	for (const [text, db] of [['-12', -12], ['+3.5', 3.5], [' 0 dB ', 0], ['−6', -6], ['-4,5', -4.5], ['-inf', null], ['-∞', null], ['-∞ dB', null]]) assert.equal(parseDb(text), db, text)
 	for (const text of ['abc', '', ' ', '1e3', '--1', '3-', 'Infinity', 'NaN']) assert.equal(parseDb(text), undefined, text)
+})
+
+test('chooseWorkspace: the first known name, in any case; never just the first of the list', () => {
+	const list = ['New1', 'streaming']
+	assert.equal(chooseWorkspace(list, [undefined, '', 'Streaming']), 'streaming')
+	assert.equal(chooseWorkspace(list, ['New1', 'streaming']), 'New1')
+	assert.equal(chooseWorkspace(list, [undefined, null, 'deleted']), '')
 })
 
 test('levelOf: the scale of the keys', () => {

@@ -13,6 +13,9 @@ export function parseDb(text) {
 	return /^[+-]?\d+(\.\d+)?$/.test(s) ? Number(s) : undefined
 }
 
+/** The first of `names` that is in the list (Windows file names ignore case), or '': a name nobody chose would load the wrong values. */
+export const chooseWorkspace = (list, names) => names.map((name) => list.find((n) => n.toLowerCase() === name?.toLowerCase())).find(Boolean) ?? ''
+
 const POINTS = [[0, 1], [-6, 0.84], [-12, 0.68], [-24, 0.44], [-60, 0]]
 /** Bar length 0..1 for a level in dBFS, on the scale the keys use. */
 export function levelOf(db) {
@@ -505,11 +508,10 @@ function start() {
 	}
 
 	function listWorkspaces() {
-		const found = workspaces.find((n) => n.toLowerCase() === savedName?.toLowerCase())
-		if (found) savedName = undefined
-		const chosen = found ?? (picker.value || state?.workspace)
-		picker.replaceChildren(...workspaces.map((n) => h('option', { value: n }, n)))
-		if (workspaces.includes(chosen)) picker.value = chosen
+		const chosen = chooseWorkspace(workspaces, [savedName, picker.value, state?.workspace])
+		if (chosen && chosen.toLowerCase() === savedName?.toLowerCase()) savedName = undefined
+		picker.replaceChildren(h('option', { value: '', disabled: true, hidden: true }, t('pick')), ...workspaces.map((n) => h('option', { value: n }, n)))
+		picker.value = chosen
 	}
 
 	function paint() {
@@ -536,7 +538,7 @@ function start() {
 				language = state.language
 				return build()
 			}
-			if (state.workspace !== loaded && workspaces.includes(state.workspace)) picker.value = state.workspace
+			if (state.workspace !== loaded) picker.value = chooseWorkspace(workspaces, [state.workspace, picker.value])
 			paint()
 		})
 		source.addEventListener('meters', (e) => {

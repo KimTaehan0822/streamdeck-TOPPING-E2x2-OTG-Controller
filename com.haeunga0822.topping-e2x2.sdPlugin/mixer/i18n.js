@@ -5,6 +5,7 @@ export const TEXT = {
 	offline: ['오인페가 연결되어 있지 않습니다. 전원과 USB 케이블을 확인하세요.', 'The audio interface is not connected. Check its power and USB cable.', 'オーディオインターフェースが接続されていません。電源と USB ケーブルを確認してください。'],
 	notLoaded: ['아직 불러온 작업 공간이 없습니다. 위에서 작업 공간을 고르고 불러오기를 누르세요.', 'No workspace is loaded yet. Pick one above and press Load.', 'ワークスペースがまだ読み込まれていません。上で選んで「読み込む」を押してください。'],
 	workspace: ['작업 공간', 'Workspace', 'ワークスペース'],
+	pick: ['작업 공간 고르기', 'Pick a workspace', 'ワークスペースを選択'],
 	load: ['불러오기', 'Load', '読み込む'],
 	save: ['저장', 'Save', '保存'],
 	saveTitle: ['작업 공간 저장', 'Save workspace', 'ワークスペースを保存'],

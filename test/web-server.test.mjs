@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { request } from 'node:http'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -58,7 +58,7 @@ async function setup(t, { port = 0 } = {}) {
 			req.end()
 		})
 	const meter = () => data(Buffer.from('22332001013101FFFFFF391AFA667700', 'hex'))
-	return { conn, guard, server, ask, post, open, meter }
+	return { conn, guard, server, ask, post, open, meter, dir: pageDir }
 }
 const MUTE = { op: 'mute', kind: 'output', channel: 'out12', on: true }
 
@@ -139,6 +139,21 @@ test('a new screen gets the state, the meters and the workspaces at once', async
 	assert.equal(s.of('meters')[0].data.length, 24)
 	assert.deepEqual(s.of('workspaces')[0].data, [])
 	assert.deepEqual(guard.watched, [true])
+})
+
+test('the screen knows the workspace the app has open until a key or the screen loads another', async (t) => {
+	const { open, conn, dir } = await setup(t)
+	mkdirSync(join(dir, 'E2X2_OTG'))
+	for (const n of ['New1', 'streaming']) writeFileSync(join(dir, 'E2X2_OTG', `E2X2_OTG_${n}.TPwork`), '{}')
+	writeFileSync(join(dir, 'sound_card_workspace_file.TPconfig'), JSON.stringify({ LastWorkspaceOpened_E2x2_OTG: 'streaming' }))
+	const s = await open()
+	await until(() => s.of('state').length && s.of('workspaces').length)
+	assert.equal(s.of('state')[0].data.workspace, 'streaming')
+	assert.deepEqual(s.of('workspaces')[0].data, ['New1', 'streaming'])
+	conn.workspaceName = 'New1'
+	conn.loadState(conn.state)
+	await until(() => s.of('state').length === 2)
+	assert.equal(s.of('state')[1].data.workspace, 'New1')
 })
 
 test('a key change reaches every open screen; five quick changes arrive as one, with the last value', async (t) => {

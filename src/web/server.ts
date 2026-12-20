@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { int } from '../actions/common.js'
+import { openWorkspaceName } from '../actions/workspace-spec.js'
 import type { E2x2Connection } from '../connection.js'
 import type { AppGuard } from '../workspace/app-block.js'
 import { listWorkspaces } from '../workspace/tpwork.js'
@@ -57,6 +58,7 @@ export class MixerServer {
 	private timers: NodeJS.Timeout[] = []
 	private unsubscribe: (() => void)[] = []
 	private pending?: NodeJS.Timeout
+	private openName?: string
 	private readonly last: Record<string, string> = {}
 	private readonly listeners = new Set<() => void>()
 
@@ -179,11 +181,22 @@ export class MixerServer {
 		}
 		const r = await runCommand(body, this.d)
 		this.answer(res, r.ok ? 200 : r.status, JSON.stringify(r.ok ? r : { ok: false, error: r.error }), 'application/json')
-		if (r.ok && (body as { op?: unknown }).op === 'workspace') this.push('workspaces', listWorkspaces(this.d.dir))
+		if (r.ok && (body as { op?: unknown }).op === 'workspace') this.lists()
 	}
 
 	private state() {
-		return stateView(this.d.conn, this.d.guard, this.d.language())
+		const s = stateView(this.d.conn, this.d.guard, this.d.language())
+		return { ...s, workspace: s.workspace ?? this.openName ?? null }
+	}
+
+	/** The workspaces, and the one the app has open: that is where the values came from until something else is loaded. */
+	private lists(): void {
+		const name = openWorkspaceName(this.d.dir)
+		if (name !== this.openName) {
+			this.openName = name
+			this.refresh()
+		}
+		this.push('workspaces', listWorkspaces(this.d.dir))
 	}
 
 	/** A screen opened: it gets everything once, then what changes. */
@@ -192,9 +205,9 @@ export class MixerServer {
 		res.on('error', () => {})
 		res.on('close', () => this.leave(res))
 		// the open screens get what is new, then this one gets all of it
+		this.lists()
 		this.pushNow()
 		this.push('meters', meterLevels(this.d.conn))
-		this.push('workspaces', listWorkspaces(this.d.dir))
 		for (const [event, data] of Object.entries(this.last)) res.write(`event: ${event}\ndata: ${data}\n\n`)
 		this.screens.add(res)
 		if (this.screens.size === 1) this.follow()
@@ -210,7 +223,7 @@ export class MixerServer {
 	}
 
 	private follow(): void {
-		const { conn, guard, dir } = this.d
+		const { conn, guard } = this.d
 		const mark = () => `${conn.rev} ${conn.online} ${conn.loaded}`
 		let seen = mark()
 		this.unsubscribe = [
@@ -222,7 +235,7 @@ export class MixerServer {
 			}),
 			guard.onChange(() => this.refresh()),
 		]
-		this.timers = [setInterval(() => this.push('meters', meterLevels(conn)), METER_MS), setInterval(() => this.push('workspaces', listWorkspaces(dir)), LIST_MS)]
+		this.timers = [setInterval(() => this.push('meters', meterLevels(conn)), METER_MS), setInterval(() => this.lists(), LIST_MS)]
 		guard.watch(true)
 	}
 
