@@ -75,6 +75,7 @@ test('file names: the app defaults, blanks and "-" are no name', () => {
 
 test('a sound name goes into every Mix and the app copy; nothing but names changes', () => {
 	const before = JSON.parse(PLAIN)
+	for (const end of ['', '\n']) assert.ok(writeNames(PLAIN.trimEnd() + end, { 'sound.pb34': '음악' }).endsWith('}' + end)) // the app ends its files with a line break
 	const after = JSON.parse(writeNames(PLAIN, { 'sound.pb34': '음악' }))
 	for (const key of ['MixSaveA', 'MixSaveB', 'MixSaveC', 'MixSaveD', 'Mixer']) {
 		if (!before[key]) continue

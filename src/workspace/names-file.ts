@@ -60,7 +60,7 @@ export function writeNames(json: string, names: ItemNames): string {
 			changed = true
 		}
 	}
-	return changed ? JSON.stringify(w, null, 4) : json
+	return changed ? JSON.stringify(w, null, 4) + (json.endsWith('\n') ? '\n' : '') : json
 }
 
 const OWN_MS = 2000
