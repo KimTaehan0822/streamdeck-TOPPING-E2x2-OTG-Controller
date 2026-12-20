@@ -16,3 +16,7 @@ li p{margin:2pt 0}
 code{white-space:nowrap}
 .name td:first-child{white-space:nowrap}
 img{max-width:100%;border:1px solid #ccc;margin:4pt 0}
+.help th:first-child{width:22%}
+.help th:nth-child(2){width:36%}
+.help{table-layout:fixed}
+.help code{white-space:normal}

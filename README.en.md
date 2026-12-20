@@ -20,7 +20,7 @@ Get `TOPPING-E2x2-OTG-StreamDeck-v<version>.zip` from the [latest release](https
 
 **Values changed by this plugin are not shown on the TOPPING app screen, and the app can overwrite them again.**
 
-The device does not report its current mixer values. So the plugin keeps the mixer values itself, and reads the TOPPING app's workspace file (`.TPwork`) at start-up and whenever that file changes to stay in sync. When you change the Mix view in the app or restart the app, the app sends the values it remembers back to the device.
+The device does not report its current mixer values. So the plugin keeps the mixer values itself. While the TOPPING app is running, it reads the app's workspace file (`.TPwork`) to stay in sync; while the app is closed, it sends the last values to the device again. When you change the Mix view in the app or restart the app, the app sends the values it remembers back to the device.
 
 ### Recommended workflow
 
@@ -72,6 +72,7 @@ Double-click `TOPPING-E2x2-OTG.streamDeckPlugin` and approve when the Stream Dec
 | Digital gain dial | Digital gain of an input (dial, press to mute the input) |
 | Output Source Select | Chooses what is sent to the loopbacks and outputs (OUT 1/2, Mobile OUT, S/PDIF OUT) |
 | Workspace load/save | Loads a workspace file, or saves the current values as a workspace file. Options: **Also store on the device**, **Restart the TOPPING app to match** (both on by default) |
+| Open mixer screen | Opens the [mixer screen](#mixer-screen) in your browser |
 | TOPPING app restart | Force-closes the TOPPING app and starts it again so the app and the keys show the same values. Modes: **Match TOPPING app settings** / **Undo to the previous version** / **Restart TOPPING app** |
 
 For Fader, Button fader, VU dial and Mute, the target is one of a **Mix channel** (a channel of Mix A to D), a **loopback** or an **output**. When LINK is off, a stereo channel becomes two channels, L and R, and the Mute, Solo and Pan keys let you choose the whole pair / L / R as the target.
@@ -84,6 +85,31 @@ Output Source Select has three ways to work: cycle the Mix A → B → C → D, 
 
 **Saving a workspace**: with **Restart the TOPPING app to match** on (the default), the TOPPING app is force-closed after the save and started again with that workspace, so the app, the device and the keys show the same values; the app is gone for 2-3 seconds. With the option off, the key does not save under the name of the workspace the app has open (the app writes its own values over it when it closes). When a workspace with the same name is replaced, **only the version just before** stays in the same folder as the hidden backup `.E2X2_OTG_<name>.TPwork.bak`, and the restart key's **Undo to the previous version** puts it back. The plugin reads the TOPPING app's log to know which workspace the app has open, so a workspace you load in the app shows on the keys within a few seconds.
 
+## Mixer screen
+
+A mixer screen you can use in place of the TOPPING app. Volume and mute for Mix A to D, the inputs, outputs, loopbacks and level meters are on one page, and it shows **the same values as the Stream Deck keys in real time**.
+
+- **Open it**: press an **Open mixer screen** key or the **Open mixer screen** button in the settings of any key, or open `http://127.0.0.1:8756/` in a browser. The Stream Deck app must be running, and the page opens on this computer only.
+- **Keep it in OBS**: add the same address under **Docks** → **Custom Browser Docks**. In a narrow dock the Mixes become tabs.
+- **Controls**: double-click a fader for 0 dB. Click the dB value to type a level or to change Pan, LINK, solo and phase.
+- **48V** asks first: press it again within 4 seconds to turn it on.
+- **Values are kept**: changes are saved on this computer within a second. After the device is switched off and on, or the plugin restarts, the last values are sent again while the TOPPING app is closed.
+- **Rename**: press **Edit names** at the top to rename the Mixes, channels, inputs, outputs and loopbacks, up to 40 characters. Names change as you type, on the Stream Deck keys too. A name typed in a key's own settings comes first on that key. An empty field brings the original name back.
+- **See the original names**: press **Name: mine** at the top to show the original names (Mix A, Playback 1/2 and so on) on this screen only; press it again to go back. The tooltip of a name shows the other one.
+- **Hide**: while editing, press **Hide** to take an item off the screen. The sound and the Stream Deck keys stay as they are. If a hidden item makes sound, the edit button says so. To bring it back, press the edit button, then **Show**.
+- Names and hidden items are kept **per workspace**. The names are shared with the TOPPING app, except Mix names, which the app has no place for. While the app is running, it gets them after it closes.
+- **Port**: if the key shows `PORT IN USE`, another program uses port 8756. Pick another number in the key's settings, and change the address in OBS too.
+
+### Block the TOPPING app
+
+While the TOPPING app is running, its values and the plugin's can differ. Turn on **Block the TOPPING app** at the top right of the mixer screen to close the app whenever it starts and to keep it from starting with Windows. The driver is not touched. It is off by default.
+
+> ⚠ **Always press Allow for now before a firmware update.** If the app is closed during an update, the interface can be damaged.
+
+- If you need the app, press **Allow for now** and start it. Blocking returns when you close the app.
+- While blocking is on, a **TOPPING app restart** key shows `BLOCKED` and does nothing.
+- **Turn this option off before you remove the plugin**, so the app's autostart setting comes back.
+
 ## Level meters
 
 - A meter moves **only while sound is playing**.
@@ -95,7 +121,7 @@ Output Source Select has three ways to work: cycle the Mix A → B → C → D, 
 
 - **Solo** on an input has no effect on the device.
 - Volume goes up to **+12 dB** and digital gain runs **0 to +20 dB**, and **Pan while LINK is on** works like the TOPPING app; all three were checked on the device.
-- For **48V**, the settings screen only shows a warning when you pick it. Pressing the key turns it on right away, so be careful not to turn it on with a non-condenser microphone or other equipment connected.
+- For **48V**, the settings screen only shows a warning when you pick it. Pressing the key turns it on right away (the mixer screen asks first), so be careful not to turn it on with a non-condenser microphone or other equipment connected.
 - INST, monitoring, 48V and headphone gain pressed on the device show on the keys at once. The monitoring knob (Input ↔ Playback) is not followed yet.
 - This plugin does not change the device's USB driver. It uses only the HID communication the official driver allows.
 
