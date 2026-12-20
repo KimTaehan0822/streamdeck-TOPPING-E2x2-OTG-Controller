@@ -1,6 +1,7 @@
-import { execFileSync, spawn } from 'node:child_process'
+import { execFile, execFileSync, spawn } from 'node:child_process'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { promisify } from 'node:util'
 
 // The TOPPING app saves what it remembers over its open workspace when it exits, and sends that file to the device when it
 // starts (Run.log 2026-11-14). A forced kill skips the exit save, so the app comes back with the file this plugin wrote.
@@ -19,6 +20,10 @@ const WAIT_MAX_MS = 5000
 
 /** Blocks for a moment: for a key press or the plugin start, not for a timer. */
 export const appRunning = (): boolean => execFileSync('tasklist', ['/FI', `IMAGENAME eq ${EXE}`, '/NH'], { encoding: 'utf8', windowsHide: true }).includes(EXE)
+
+/** The same without blocking, for the check that runs every second. */
+export const appRunningAsync = async (): Promise<boolean> => (await promisify(execFile)('tasklist', ['/FI', `IMAGENAME eq ${EXE}`, '/NH'], { encoding: 'utf8', windowsHide: true, timeout: 10_000 })).stdout.includes(EXE)
+export const killApp = async (): Promise<void> => void (await promisify(execFile)('taskkill', ['/F', '/IM', EXE], { windowsHide: true, timeout: 10_000 }))
 
 const defaults: AppDeps = {
 	running: appRunning,

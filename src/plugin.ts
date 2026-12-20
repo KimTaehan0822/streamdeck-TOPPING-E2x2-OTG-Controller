@@ -14,6 +14,7 @@ import { backupFiles, settingsKeeper } from './runtime/settings-backup.js'
 import { autosave } from './state/autosave.js'
 import { copyFiles } from './state/copies.js'
 import { appRunning } from './workspace/app.js'
+import { AppGuard } from './workspace/app-block.js'
 import { currentWorkspacePath } from './workspace/tpwork.js'
 
 // The Stream Deck app keeps no console output; send errors to the plugin's logs folder instead.
@@ -40,11 +41,14 @@ export const connection: E2x2Connection = new E2x2Connection({
 			const path = currentWorkspacePath()
 			return path ? statSync(path).mtimeMs : undefined
 		}, undefined),
+	followApp: () => !guard.blocking(),
 })
 const saver = autosave(connection, copyFiles(UUID, 'mixer-state.json'))
+const guard = new AppGuard({ files: copyFiles(UUID, 'app-block.json'), resend: () => connection.resend(), flush: () => saver.flush(true) })
+guard.onChange(() => connection.redraw()) // the restart keys show BLOCKED
 
 // Every action group is listed here (and in the manifest).
-export const actions: SingletonAction[] = [...toggleActions(connection), ...faderActions(connection), ...gainActions(connection), ...sourceActions(connection), ...workspaceActions(connection), ...appRestartActions(connection)]
+export const actions: SingletonAction[] = [...toggleActions(connection), ...faderActions(connection), ...gainActions(connection), ...sourceActions(connection), ...workspaceActions(connection, guard), ...appRestartActions(connection, guard)]
 
 /** Global settings: the meter designs (dials, buttons) and the VU calibration; every key redraws with them. */
 function apply(g: { meterStyle?: unknown; meterStyleKey?: unknown; vuReference?: unknown; vuPeakOffset?: unknown }): void {
@@ -68,7 +72,9 @@ streamDeck.ui.onDidAppear(() => void keeper.refresh())
 void keeper.start()
 connection.start()
 saver.start()
+void guard.start().catch((error) => console.error(error instanceof Error ? error.message : String(error)))
 process.on('exit', () => {
+	guard.stop()
 	saver.stop()
 	connection.stop()
 })

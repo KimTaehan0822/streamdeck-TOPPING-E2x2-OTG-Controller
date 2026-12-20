@@ -51,6 +51,7 @@ const samples = {
 	'restart-sync': renderRestartKey({ mode: 'sync', overlay: none }),
 	'restart-plain': renderRestartKey({ mode: 'plain', overlay: none }),
 	'restart-undo': renderRestartKey({ mode: 'undo', overlay: none }),
+	'restart-blocked': renderRestartKey({ mode: 'blocked', overlay: none }),
 	'vu-playing': renderVuStrip(mv({ mix: 0, left: lv(-9), right: lv(-14) })),
 	'vu-input': renderVuStrip(mv({ mix: 2, name: 'IN 1', left: lv(-18), right: lv(-18), fader: lv(-6), levelDb: '-18.0', faderDb: '-6.0 dB' })),
 	'vu-loud': renderVuStrip(mv({ name: 'Out 1/2', left: lv(-1), right: lv(-2), fader: 1, levelDb: '-1.0', faderDb: '0.0 dB' })),

@@ -4,6 +4,7 @@ import type { E2x2Connection } from '../connection.js'
 import { renderWorkspaceKey } from '../render/keys.js'
 import { E2x2Action, type RenderContext } from '../runtime/base-action.js'
 import { restartApp } from '../workspace/app.js'
+import type { AppGuard } from '../workspace/app-block.js'
 import { listWorkspaces, WORKSPACE_DIR } from '../workspace/tpwork.js'
 import { loadWorkspace, overwriteNotice, saveProblem, saveWorkspace } from './workspace-spec.js'
 
@@ -14,7 +15,7 @@ const warn = (text: string, level: 'danger' | 'info' = 'danger') => streamDeck.u
 
 @action({ UUID: 'com.haeunga0822.topping-e2x2.workspace' })
 class WorkspaceAction extends E2x2Action<JsonObject> {
-	constructor(connection: E2x2Connection, private readonly dir: string) {
+	constructor(connection: E2x2Connection, private readonly dir: string, private readonly guard?: Pick<AppGuard, 'blocking'>, private readonly restart = restartApp) {
 		super(connection)
 	}
 
@@ -36,8 +37,8 @@ class WorkspaceAction extends E2x2Action<JsonObject> {
 			} else {
 				loadWorkspace(this.connection, this.dir, name) // loadState redraws every key
 			}
-			// the app comes back with this workspace, so it shows what the keys show
-			if (restart) await restartApp(this.dir, name as string)
+			// the app comes back with this workspace, so it shows what the keys show (unless the option keeps it closed)
+			if (restart && !this.guard?.blocking()) await this.restart(this.dir, name as string)
 			if (mode === 'save') void ev.action.showOk()
 		} catch (error) {
 			console.error(error instanceof Error ? error.message : String(error))
@@ -68,4 +69,4 @@ class WorkspaceAction extends E2x2Action<JsonObject> {
 	}
 }
 
-export const workspaceActions = (connection: E2x2Connection, dir = WORKSPACE_DIR) => [new WorkspaceAction(connection, dir)]
+export const workspaceActions = (connection: E2x2Connection, guard?: Pick<AppGuard, 'blocking'>, dir = WORKSPACE_DIR, restart = restartApp) => [new WorkspaceAction(connection, dir, guard, restart)]
