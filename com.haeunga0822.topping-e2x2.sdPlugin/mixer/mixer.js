@@ -97,13 +97,28 @@ export function makeSender(send, { now = Date.now, later = setTimeout, onFree = 
 	}
 }
 
-// --- everything below needs the page ---
-
 const MIXES = ['A', 'B', 'C', 'D']
 const SOUNDS = { in12: 'IN 1/2', otg: 'OTG', pb12: 'Playback 1/2', pb34: 'Playback 3/4', pb56: 'Playback 5/6', pb78: 'Playback 7/8' }
 const INPUTS = { in1: 'IN 1', in2: 'IN 2', mobile: 'OTG' }
 const ROUTES = { out12: 'Out 1/2', mobile: 'Mobile Out', spdif: 'S/PDIF', lp12: 'Loop 1/2', lp34: 'Loop 3/4', lp56: 'Loop 5/6' }
-const SOURCES = { mixA: 'Mix A', mixB: 'Mix B', mixC: 'Mix C', mixD: 'Mix D', in1: 'IN 1', in2: 'IN 2', in12: 'IN 1+2', mobile: 'OTG', pb12: 'Playback 1/2', pb34: 'Playback 3/4', pb56: 'Playback 5/6', pb78: 'Playback 7/8' }
+export const SOURCES = { mixA: 'Mix A', mixB: 'Mix B', mixC: 'Mix C', mixD: 'Mix D', in1: 'IN 1', in2: 'IN 2', in12: 'IN 1+2', mobile: 'OTG', pb12: 'Playback 1/2', pb34: 'Playback 3/4', pb56: 'Playback 5/6', pb78: 'Playback 7/8' }
+/** Every item that can be named and hidden, with its original name. The order is the one of the screen. */
+export const ORIGINAL = Object.fromEntries([
+	...MIXES.map((m, i) => [`mix.${i}`, `Mix ${m}`]),
+	...[['sound', SOUNDS], ['input', INPUTS], ['route', ROUTES]].flatMap(([group, names]) => Object.entries(names).map(([id, name]) => [`${group}.${id}`, name])),
+])
+/** The user's name of an item, or its original one. */
+export const nameIn = (state, id) => state?.names?.[id] ?? ORIGINAL[id]
+
+/** True when something hidden makes sound: a moving meter, or a Mix that an output plays. */
+export function hiddenHeard(state, levels) {
+	const metered = [...Object.keys(SOUNDS).map((id) => `sound.${id}`), ...Object.keys(ROUTES).map((id) => `route.${id}`)]
+	const playing = Object.values(state.routes).map((r) => r.source)
+	return state.hidden.some((id) => (id.startsWith('mix.') ? playing.includes(`mix${MIXES[id.slice(4)]}`) : [0, 1].some((side) => (levels[metered.indexOf(id) * 2 + side] ?? null) !== null)))
+}
+
+// --- everything below needs the page ---
+
 const isOutput = (id) => !id.startsWith('lp')
 const dbText = (db) => (db === null ? '-∞ dB' : `${db > 0 ? '+' : ''}${db.toFixed(1)} dB`)
 /** The louder side; null when both are silent. */
@@ -134,6 +149,8 @@ function start() {
 	/** A name just saved: the list selects it once it has it. */
 	let savedName
 	let mixTab
+	/** Names are fields and hidden items are shown. */
+	let editing = false
 	/** Redraw functions of what is on the page; `dialogPaint` is the open dialog's. */
 	let paints = []
 	let meters = []
@@ -169,11 +186,54 @@ function start() {
 		toastTimer = setTimeout(() => (toastBox.hidden = true), 5000)
 	}
 
+	const nameOf = (id) => nameIn(state, id)
+	const isHidden = (id) => !!state?.hidden.includes(id)
+	/** Runs now and with every redraw. */
+	const keep = (add, f) => (f(), add(f))
+
+	/** The name of an item; while editing, a field and the button that hides it. `el` is the cell it stands in. */
+	function nameBox(add, id, tag = 'span') {
+		const key = `name ${id}`
+		const text = h(tag, { class: 'nm' })
+		const field = h('input', { class: 'field', maxlength: 40, placeholder: ORIGINAL[id], 'aria-label': ORIGINAL[id], autocomplete: 'off', spellcheck: 'false' })
+		field.addEventListener('focus', () => sender.grab(key))
+		field.addEventListener('blur', () => sender.release(key))
+		field.addEventListener('input', () => sender.change(key, { op: 'name', id, name: field.value }))
+		field.addEventListener('keydown', (e) => e.key === 'Enter' && !e.isComposing && field.blur())
+		const hide = button('', () => act({ op: 'hide', id, on: !isHidden(id) }))
+		const el = h('div', { class: 'names' }, text, field, hide)
+		keep(add, () => {
+			const name = nameOf(id)
+			text.textContent = name
+			text.title = name === ORIGINAL[id] ? name : `${name} (${ORIGINAL[id]})`
+			text.hidden = editing
+			field.hidden = hide.hidden = !editing
+			if (!sender.holds(key)) field.value = state?.names[id] ?? ''
+			hide.textContent = isHidden(id) ? t('show') : t('hide')
+			hide.setAttribute('aria-label', `${name}: ${hide.textContent}`)
+		})
+		return el
+	}
+	/** Leaves out what belongs to a hidden item; while editing it stays, faded. */
+	const hides = (add, el, ...ids) => {
+		add(() => {
+			const gone = ids.some(isHidden)
+			el.hidden = gone && !editing
+			el.classList.toggle('gone', gone && editing)
+		})
+		return el
+	}
+
 	const button = (text, click, props = {}) => h('button', { type: 'button', class: 'plain', ...props, on: { click } }, text)
 
 	/** An on/off button: sends the state it wants, never "toggle". */
 	function toggle(add, text, label, read, body, cls = '') {
-		const el = h('button', { type: 'button', class: `t ${cls}`, 'aria-label': label, title: label, on: { click: () => act({ ...body, on: el.getAttribute('aria-pressed') !== 'true' }) } }, text)
+		const el = h('button', { type: 'button', class: `t ${cls}`, on: { click: () => act({ ...body, on: el.getAttribute('aria-pressed') !== 'true' }) } }, text)
+		keep(add, () => {
+			const now = typeof label === 'function' ? label() : label
+			el.title = now
+			el.setAttribute('aria-label', now)
+		})
 		add(() => el.setAttribute('aria-pressed', read()))
 		return el
 	}
@@ -181,16 +241,16 @@ function start() {
 	/** 48V: the first press asks, the second turns it on (see makeConfirm). Off is immediate. */
 	function phantom(add, input) {
 		const step = makeConfirm()
-		const label = `${INPUTS[input]} 48V`
+		const label = () => `${nameOf(`input.${input}`)} 48V`
 		let timer
 		const rest = () => {
 			clearTimeout(timer)
 			el.classList.remove('ask')
 			el.textContent = '48V'
-			el.setAttribute('aria-label', label)
+			el.setAttribute('aria-label', label())
 		}
 		// a held Enter repeats the click
-		const el = h('button', { type: 'button', class: 't v', 'aria-label': label, on: { click, keydown: (e) => e.repeat && e.preventDefault() } }, '48V')
+		const el = h('button', { type: 'button', class: 't v', 'aria-label': label(), on: { click, keydown: (e) => e.repeat && e.preventDefault() } }, '48V')
 		function click() {
 			const on = el.getAttribute('aria-pressed') === 'true'
 			const answer = on ? 'confirm' : step()
@@ -201,17 +261,21 @@ function start() {
 			}
 			el.classList.add('ask')
 			el.textContent = t('confirm48')
-			el.setAttribute('aria-label', `${INPUTS[input]}: ${t('confirm48')}`)
+			el.setAttribute('aria-label', `${nameOf(`input.${input}`)}: ${t('confirm48')}`)
 			clearTimeout(timer)
 			timer = setTimeout(rest, CONFIRM_MS)
 		}
-		add(() => el.setAttribute('aria-pressed', state.inputs[input].p48v))
+		add(() => {
+			el.setAttribute('aria-pressed', state.inputs[input].p48v)
+			if (!el.classList.contains('ask')) el.setAttribute('aria-label', label())
+		})
 		return el
 	}
 
 	/** A horizontal fader. read() gives its value, show(v) draws the text beside it, body(v) is the command. */
 	function fader(add, key, label, { min, max, step, reset, big, read, show, body, text }) {
-		const el = h('input', { type: 'range', min, max, step, 'aria-label': label })
+		const el = h('input', { type: 'range', min, max, step })
+		keep(add, () => el.setAttribute('aria-label', typeof label === 'function' ? label() : label))
 		const draw = (v) => {
 			el.value = v ?? min
 			el.style.setProperty('--p', `${((el.value - min) / (max - min)) * 100}%`)
@@ -239,14 +303,14 @@ function start() {
 		return el
 	}
 
-	/** A volume or gain with its dB button, which opens `details`. */
+	/** A volume or gain with its dB button, which opens `details`; name() gives the name. */
 	function volume(add, key, name, { gain = false, read, body, details }) {
 		const out = h('button', { type: 'button', class: 'db', on: { click: details } })
-		const el = fader(add, key, `${name} ${gain ? t('gain') : t('volume')}`, {
+		const el = fader(add, key, () => `${name()} ${gain ? t('gain') : t('volume')}`, {
 			min: gain ? 0 : MIN, max: gain ? GAIN_MAX : MAX, step: 0.1, reset: 0, big: 6, read, body, text: dbText,
 			show: (db) => {
 				out.textContent = dbText(db)
-				out.setAttribute('aria-label', `${name} ${dbText(db)}, ${t('details')}`)
+				out.setAttribute('aria-label', `${name()} ${dbText(db)}, ${t('details')}`)
 			},
 		})
 		return [el, out]
@@ -316,7 +380,7 @@ function start() {
 				toggle(add, t('solo'), label(t('solo')), on('solo'), { op: 'solo', ...at, side }, 's'),
 				toggle(add, t('phase'), label(t('phase')), on('phase'), { op: 'phase', ...at, side }))
 		}
-		openDialog(`Mix ${MIXES[mix]}, ${SOUNDS[channel]}`, (add, close) => {
+		openDialog(`${nameOf(`mix.${mix}`)}, ${nameOf(`sound.${channel}`)}`, (add, close) => {
 			const sides = h('p', {})
 			add(() => {
 				const [l, r] = read().vol
@@ -337,7 +401,7 @@ function start() {
 	function routeDetails(id) {
 		const at = { kind: isOutput(id) ? 'output' : 'loopback', channel: id }
 		const read = () => state.routes[id]
-		openDialog(ROUTES[id], (add, close) => [
+		openDialog(nameOf(`route.${id}`), (add, close) => [
 			dbField(() => top(read().vol), (db) => ({ op: 'vol', ...at, db }), close, MIN, MAX),
 			h('div', { class: 'line' }, h('span', {}, t('mute')), h('div', { class: 'btns' }, ...['L', 'R'].map((x, i) => toggle(add, x, `${x} ${t('mute')}`, () => read().mute[i], { op: 'mute', ...at, side: x }, 'm')))),
 			ending(button(t('close'), close)),
@@ -345,7 +409,7 @@ function start() {
 	}
 
 	const gainDetails = (input) =>
-		openDialog(`${INPUTS[input]} ${t('gain')}`, (_add, close) => [dbField(() => state.inputs[input].gain, (db) => ({ op: 'gain', input, db }), close, 0, GAIN_MAX), ending(button(t('close'), close))], 'live')
+		openDialog(`${nameOf(`input.${input}`)} ${t('gain')}`, (_add, close) => [dbField(() => state.inputs[input].gain, (db) => ({ op: 'gain', input, db }), close, 0, GAIN_MAX), ending(button(t('close'), close))], 'live')
 
 	function saveDialog(name) {
 		openDialog(t('saveTitle'), (_add, close) => {
@@ -400,6 +464,8 @@ function start() {
 		if (!state.online) list.push(line(t('offline'), { bad: true }))
 		else if (!state.loaded) list.push(line(t('notLoaded')))
 		const { running, block, closedAt, error } = state.app
+		if (editing) list.push(line(t('editNote'), { small: running ? t('editApp') : undefined }))
+		if (state.namesFailed) list.push(line(t('namesFailed'), { bad: true }))
 		const small = t('appUnsaved')
 		if (error) list.push(line(t(`app-${error}`), { bad: true }))
 		if (block === 'off' && running) list.push(line(t('appRunning'), { small, buttons: [button(t('appClose'), () => app('close'))] }))
@@ -415,39 +481,48 @@ function start() {
 
 	function cell(add, mix, channel) {
 		const at = { kind: 'mix', mix, channel }
-		const name = `Mix ${MIXES[mix]} ${SOUNDS[channel]}`
+		const name = () => `${nameOf(`mix.${mix}`)} ${nameOf(`sound.${channel}`)}`
 		const read = () => state.mixes[mix][channel]
 		const muted = () => read().mute.some(Boolean)
 		const el = h('div', { class: `cell k${mix}`, 'data-mix': mix },
 			...volume(add, `vol ${mix} ${channel}`, name, { read: () => top(read().vol), body: (db) => ({ op: 'vol', ...at, db }), details: () => stripDetails(mix, channel) }),
-			toggle(add, 'M', `${name} ${t('mute')}`, muted, { op: 'mute', ...at }, 'm'))
+			toggle(add, 'M', () => `${name()} ${t('mute')}`, muted, { op: 'mute', ...at }, 'm'))
 		add(() => {
 			const solo = read().solo.some(Boolean)
 			const others = Object.values(state.mixes[mix]).some((c) => c.solo.some(Boolean))
 			el.classList.toggle('solo', solo)
 			el.classList.toggle('off', muted() || (others && !solo)) // a solo silences the rest of its Mix
 		})
-		return el
+		return hides(add, el, `mix.${mix}`, `sound.${channel}`)
 	}
 
 	function inputRow(add, input) {
-		const name = INPUTS[input]
-		const set = (option, text) => toggle(add, text, `${name} ${text}`, () => state.inputs[input][option], { op: 'input', input, option }, option === 'mute' ? 'm' : '')
-		const el = h('div', { class: 'row in' }, h('span', {}, name),
+		const name = () => nameOf(`input.${input}`)
+		const set = (option, text) => toggle(add, text, () => `${name()} ${text}`, () => state.inputs[input][option], { op: 'input', input, option }, option === 'mute' ? 'm' : '')
+		const el = h('div', { class: 'row in' }, nameBox(add, `input.${input}`),
 			...volume(add, `gain ${input}`, name, { gain: true, read: () => state.inputs[input].gain, body: (db) => ({ op: 'gain', input, db }), details: () => gainDetails(input) }),
 			h('div', { class: 'btns' }, set('mute', t('mute')), set('phase', t('phase')), ...(input === 'mobile' ? [] : [set('inst', 'INST'), set('mon', t('monitor')), phantom(add, input)])))
 		add(() => el.classList.toggle('off', state.inputs[input].mute))
-		return el
+		return hides(add, el, `input.${input}`)
 	}
 
 	function routeRow(add, id, index) {
 		const at = { kind: isOutput(id) ? 'output' : 'loopback', channel: id }
 		const read = () => state.routes[id]
 		const muted = () => read().mute.some(Boolean)
-		const select = h('select', { 'aria-label': `${ROUTES[id]} ${t('source')}`, title: t('sourceNote') }, ...Object.entries(SOURCES).map(([value, text]) => h('option', { value }, text)))
+		const name = () => nameOf(`route.${id}`)
+		const select = h('select', { title: t('sourceNote') }, ...Object.entries(SOURCES).map(([value, text]) => h('option', { value }, text)))
+		add(() => {
+			select.setAttribute('aria-label', `${name()} ${t('source')}`)
+			for (const o of select.options) {
+				o.textContent = state.sources.names[o.value] ?? SOURCES[o.value]
+				// the one in use stays, or the list would show nothing
+				o.hidden = o.disabled = state.sources.hidden.includes(o.value) && o.value !== read().source
+			}
+		})
 		select.addEventListener('change', () => act({ op: 'source', target: id, source: select.value }).then((ok) => ok || paint()))
-		const [el, out] = volume(add, `vol ${id}`, ROUTES[id], { read: () => top(read().vol), body: (db) => ({ op: 'vol', ...at, db }), details: () => routeDetails(id) })
-		const row = h('div', { class: 'row out' }, h('span', {}, ROUTES[id]), select, h('div', { class: 'vol' }, meter(6 + index), el), out, toggle(add, 'M', `${ROUTES[id]} ${t('mute')}`, muted, { op: 'mute', ...at }, 'm'))
+		const [el, out] = volume(add, `vol ${id}`, name, { read: () => top(read().vol), body: (db) => ({ op: 'vol', ...at, db }), details: () => routeDetails(id) })
+		const row = h('div', { class: 'row out' }, nameBox(add, `route.${id}`), select, h('div', { class: 'vol' }, meter(6 + index), el), out, toggle(add, 'M', () => `${name()} ${t('mute')}`, muted, { op: 'mute', ...at }, 'm'))
 		if (id === 'out12') {
 			const room = (key, text) => toggle(add, text, text, () => state.room[key], { op: 'room', button: key })
 			const gain = toggle(add, '', t('hpGain'), () => state.room.gain, { op: 'room', button: 'gain' })
@@ -460,13 +535,22 @@ function start() {
 			select.className = mix < 0 ? '' : `k${mix}`
 			row.classList.toggle('off', muted())
 		})
-		return row
+		return hides(add, row, `route.${id}`)
 	}
 
 	const noticeBox = h('div', { role: 'status' })
 	let noticed
 	let main
 	let picker
+	let heard
+	let heardTimer
+	/** Says on the edit button that something hidden makes sound; the note stays 2 s after the last sound. */
+	function listenHidden() {
+		if (!state || !hiddenHeard(state, levels)) return
+		heard.hidden = false
+		clearTimeout(heardTimer)
+		heardTimer = setTimeout(() => (heard.hidden = true), 2000)
+	}
 
 	function build() {
 		dialog?.close()
@@ -480,26 +564,50 @@ function start() {
 		picker = h('select', { class: 'plain', 'aria-label': t('workspace') })
 		const blockButton = button(t('block'), () => state && blockDialog())
 		add(() => (blockButton.textContent = `${t('block')}: ${state.app.block === 'off' ? t('blockOff') : t('blockOn')}`))
+		const editText = h('span')
+		heard = h('span', { class: 'heard', hidden: true }, t('hiddenHeard'))
+		const edit = h('button', { type: 'button', class: 'plain', on: { click: () => ((editing = !editing), paint()) } }, editText, heard)
+		keep(add, () => {
+			const count = state?.hidden.length ?? 0
+			editText.textContent = editing ? t('editDone') : `${t('edit')}${count ? ` (${t('hiddenCount')} ${count})` : ''}`
+			edit.classList.toggle('strong', editing)
+			if (!count) heard.hidden = true
+		})
 		const header = h('header', { class: 'top' }, h('h1', {}, t('title')), picker,
-			button(t('load'), () => picker.value && act({ op: 'workspace', action: 'load', name: picker.value })), button(t('save'), () => saveDialog(picker.value)), blockButton)
+			button(t('load'), () => picker.value && act({ op: 'workspace', action: 'load', name: picker.value })), button(t('save'), () => saveDialog(picker.value)), edit, blockButton)
 
 		const heads = MIXES.map((m, i) => {
-			const heard = h('span')
-			add(() => (heard.textContent = Object.keys(ROUTES).filter((id) => state.routes[id].source === `mix${m}`).map((id) => ROUTES[id]).join(', ') || t('noOutput')))
-			return h('div', { class: `head k${i}`, 'data-mix': i }, h('b', {}, `Mix ${m}`), heard)
+			const outputs = h('span', { class: 'to' })
+			add(() => (outputs.textContent = Object.keys(ROUTES).filter((id) => state.routes[id].source === `mix${m}`).map((id) => nameOf(`route.${id}`)).join(', ') || t('noOutput')))
+			return hides(add, h('div', { class: `head k${i}`, 'data-mix': i }, nameBox(add, `mix.${i}`, 'b'), outputs), `mix.${i}`)
 		})
 		const table = h('section', { class: 'mix', 'aria-label': t('mixTable') }, h('div', { class: 'head none' }, t('sound')), ...heads,
-			...Object.entries(SOUNDS).flatMap(([id, name], row) => [h('div', { class: 'name' }, name, meter(row)), ...MIXES.map((_, i) => cell(add, i, id))]))
-		const tabs = h('div', { class: 'tabs', role: 'group', 'aria-label': 'Mix' }, ...MIXES.map((m, i) => h('button', { type: 'button', class: `k${i}`, on: { click: () => ((mixTab = i), paint()) } }, `Mix ${m}`)))
+			...Object.keys(SOUNDS).flatMap((id, row) => [hides(add, h('div', { class: 'name' }, nameBox(add, `sound.${id}`), meter(row)), `sound.${id}`), ...MIXES.map((_, i) => cell(add, i, id))]))
+		const tabs = h('div', { class: 'tabs', role: 'group', 'aria-label': 'Mix' }, ...MIXES.map((_, i) => hides(add, h('button', { type: 'button', class: `k${i}`, on: { click: () => ((mixTab = i), paint()) } }), `mix.${i}`)))
 		add(() => {
 			// the Mix that Out 1/2 plays, until the user picks another
-			const now = mixTab ?? Math.max(0, ['mixA', 'mixB', 'mixC', 'mixD'].indexOf(state.routes.out12.source))
-			;[...tabs.children].forEach((b, i) => b.setAttribute('aria-pressed', i === now))
+			const shown = MIXES.map((_, i) => i).filter((i) => editing || !isHidden(`mix.${i}`))
+			const wanted = mixTab ?? ['mixA', 'mixB', 'mixC', 'mixD'].indexOf(state.routes.out12.source)
+			const now = shown.includes(wanted) ? wanted : shown[0]
+			table.style.setProperty('--mixes', Math.max(1, shown.length))
+			;[...tabs.children].forEach((b, i) => {
+				b.setAttribute('aria-pressed', i === now)
+				b.textContent = b.title = nameOf(`mix.${i}`)
+			})
 			for (const el of table.querySelectorAll('[data-mix]')) el.classList.toggle('now', Number(el.dataset.mix) === now)
 		})
-		main = h('main', {}, tabs, table, h('div', { class: 'under' },
-			h('section', { 'aria-label': t('inputs') }, h('h2', {}, t('inputs')), ...Object.keys(INPUTS).map((id) => inputRow(add, id))),
-			h('section', { 'aria-label': t('outputs') }, h('h2', {}, t('outputs'), h('small', {}, t('sourceNote'))), ...Object.keys(ROUTES).map((id, i) => routeRow(add, id, i)))))
+		const ins = h('section', { 'aria-label': t('inputs') }, h('h2', {}, t('inputs')), ...Object.keys(INPUTS).map((id) => inputRow(add, id)))
+		const outs = h('section', { 'aria-label': t('outputs') }, h('h2', {}, t('outputs'), h('small', {}, t('sourceNote'))), ...Object.keys(ROUTES).map((id, i) => routeRow(add, id, i)))
+		const under = h('div', { class: 'under' }, ins, outs)
+		add(() => {
+			const none = (group, names) => !editing && Object.keys(names).every((id) => isHidden(`${group}.${id}`))
+			ins.hidden = none('input', INPUTS)
+			outs.hidden = none('route', ROUTES)
+			table.hidden = tabs.hidden = none('sound', SOUNDS) || none('mix', MIXES)
+			under.classList.toggle('one', ins.hidden || outs.hidden)
+			main.classList.toggle('editing', editing)
+		})
+		main = h('main', {}, tabs, table, under)
 		document.body.replaceChildren(header, noticeBox, main, toastBox)
 		toastBox.hidden = true
 		listWorkspaces()
@@ -518,7 +626,7 @@ function start() {
 		const usable = linked && !!state?.online && state.loaded
 		main.inert = !usable
 		if (!usable && dialog?.className) dialog.close() // the ones that change mixer values (they carry a class)
-		const key = JSON.stringify([linked, state?.online, state?.loaded, state?.app, Date.now() - state?.app.closedAt < 30_000])
+		const key = JSON.stringify([linked, state?.online, state?.loaded, editing, state?.namesFailed, state?.app, Date.now() - state?.app.closedAt < 30_000])
 		if (key !== noticed) {
 			noticed = key
 			noticeBox.replaceChildren(...notices())
@@ -526,6 +634,7 @@ function start() {
 		if (!state) return
 		paints.forEach((f) => f())
 		dialogPaint?.()
+		listenHidden()
 	}
 
 	function listen() {
@@ -544,6 +653,7 @@ function start() {
 		source.addEventListener('meters', (e) => {
 			levels = JSON.parse(e.data)
 			meters.forEach((f) => f())
+			listenHidden()
 		})
 		source.addEventListener('workspaces', (e) => {
 			workspaces = JSON.parse(e.data)

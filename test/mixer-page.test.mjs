@@ -149,3 +149,24 @@ test('a refused command gives the control back at once', async () => {
 	assert.deepEqual(free, ['a'])
 	assert.equal(sent.length, 1)
 })
+
+test('itemNames: the user names win, the rest keep the original; every item of the plugin is known', async () => {
+	const { ITEMS } = await import('../dist/state/labels.js')
+	const { ORIGINAL, SOURCES, nameIn, hiddenHeard } = await import(DIR + 'mixer.js')
+	const { SOURCE_ORDER } = await import('../dist/actions/source-spec.js')
+	assert.deepEqual(Object.keys(ORIGINAL).sort(), [...ITEMS].sort())
+	assert.deepEqual(Object.keys(SOURCES).sort(), [...SOURCE_ORDER].sort())
+	assert.equal(nameIn(undefined, 'mix.1'), 'Mix B')
+	assert.equal(nameIn({ names: { 'mix.1': '방송' } }, 'mix.1'), '방송')
+
+	const state = (hidden, source = 'mixA') => ({ hidden, routes: { out12: { source }, lp12: { source: 'pb12' } } })
+	const quiet = Array(24).fill(null)
+	const loud = quiet.with(5, -30) // third sound, right
+	assert.equal(hiddenHeard(state([]), loud), false)
+	assert.equal(hiddenHeard(state(['sound.pb12']), loud), true)
+	assert.equal(hiddenHeard(state(['sound.pb12']), quiet), false)
+	assert.equal(hiddenHeard(state(['sound.pb34']), loud), false)
+	assert.equal(hiddenHeard(state(['route.out12']), quiet.with(12, -20)), true)
+	assert.equal(hiddenHeard(state(['mix.0']), quiet), true) // an output plays this Mix
+	assert.equal(hiddenHeard(state(['mix.1']), quiet), false)
+})
