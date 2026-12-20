@@ -7,19 +7,15 @@
 <body>
 	<div id="fields">
 		<div class="notice"><span>Opens the mixer screen in your browser. It shows the same values as the keys and changes them in real time.</span></div>
-		<sdpi-item label="Port"><sdpi-textfield setting="mixerPort" global default="8756" pattern="^[0-9]{4,5}$"></sdpi-textfield></sdpi-item>
-		<sdpi-item label="Address"><span id="address"></span></sdpi-item>
+		<sdpi-item label="Port"><sdpi-textfield setting="mixerPort" global placeholder="8756" pattern="^[0-9]{4,5}$"></sdpi-textfield></sdpi-item>
+		<sdpi-item label="Address"><span id="address" class="value"></span></sdpi-item>
 		<div class="notice"><span>To keep it in OBS, add this address as a custom browser dock. Change the port only if the key shows PORT IN USE, and then change it in OBS too. The address works on this computer only.</span></div>
 	</div>
 	<script src="update-check.js"></script>
 	<script src="common.js"></script>
 	<script>
 		// Mixer screen key: only the port, shared by every key (a global setting).
-		const address = (port) => {
-			// the same rule as portOf in src/web/server.ts
-			const n = /^\d+$/.test(port ?? '') && port >= 1024 && port <= 65535 ? Number(port) : 8756
-			document.getElementById('address').textContent = `http://127.0.0.1:${n}/`
-		}
+		const address = (port) => (document.getElementById('address').textContent = mixerUrl(port))
 		address()
 		document.querySelector('[setting="mixerPort"]').addEventListener('valuechange', (e) => address(e.target.value))
 		SDPIComponents.streamDeckClient.getGlobalSettings().then((g) => address(g?.mixerPort))

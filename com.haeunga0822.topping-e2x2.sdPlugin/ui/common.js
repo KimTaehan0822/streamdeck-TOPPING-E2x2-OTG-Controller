@@ -3,6 +3,8 @@
 // and translates the screen (see TEXT below).
 const NOTICE = `
 <style>
+	body { font-family: "Segoe UI", "Yu Gothic UI", "Malgun Gothic", sans-serif; }
+	.value { display: flex; align-items: center; min-height: 28px; color: #d8d8d8; font-size: 9pt; user-select: text; }
 	.notice { margin: 4px 0 12px; padding: 8px 10px; border-left: 3px solid #e2b23a; background: #2d2d2d; color: #d8d8d8; font-size: 9pt; line-height: 1.4; }
 	.notice b { color: #e2b23a; }
 	.notice details { margin-top: 6px; }
@@ -28,7 +30,10 @@ const NOTICE = `
 </div>
 <sdpi-item label="Language"><sdpi-select setting="language" global default="auto">
 <option value="auto">Same as Stream Deck</option><option value="en">English</option><option value="ko">한국어</option><option value="ja">日本語</option>
-</sdpi-select></sdpi-item>`
+</sdpi-select></sdpi-item>
+<sdpi-item label="Mixer screen"><sdpi-button id="open-mixer"><span>Open mixer screen</span></sdpi-button></sdpi-item>`
+/** Address of the mixer screen; an unusable port means the default, as in portOf (src/web/server.ts). */
+const mixerUrl = (port) => `http://127.0.0.1:${/^\d+$/.test(port ?? '') && port >= 1024 && port <= 65535 ? Number(port) : 8756}/`
 // Shared by every key and rarely changed, so it goes under the key's own fields.
 const METER_DESIGN = `
 <details class="meter"><summary>Meter design</summary>
@@ -49,6 +54,10 @@ const METER_DESIGN = `
 <sdpi-item class="vu-only" style="display:none" label=""><span>VU Needle Drop only. The device sends peak levels, so this many dB is taken off. Adjust it to taste.</span></sdpi-item>
 </details>`
 document.body.insertAdjacentHTML('afterbegin', NOTICE)
+document.getElementById('open-mixer').addEventListener('click', async () => {
+	const client = SDPIComponents.streamDeckClient
+	client.send('openUrl', { url: mixerUrl((await client.getGlobalSettings())?.mixerPort) })
+})
 document.getElementById('fields').insertAdjacentHTML('afterend', METER_DESIGN)
 // The VU calibration fields show only while the VU needle is picked for the dials or the buttons ('same' follows the dials).
 const meterChoice = { dial: 'plugin', key: 'same' }
@@ -161,6 +170,8 @@ const TEXT = {
 		'OBS 안에 두고 쓰려면 이 주소를 사용자 지정 브라우저 독에 넣으세요. 포트 번호는 키에 PORT IN USE가 보일 때만 바꾸고, 바꿨다면 OBS에 넣은 주소도 고치세요. 이 주소는 이 컴퓨터에서만 열립니다.',
 		'OBS の中で使うには、このアドレスをカスタムブラウザドックに追加してください。ポート番号はキーに PORT IN USE と表示されたときだけ変更し、OBS のアドレスも直してください。このアドレスはこのパソコンでのみ開けます。',
 	],
+	'Mixer screen': ['믹서 화면', 'ミキサー画面'],
+	'Open mixer screen': ['믹서 화면 열기', 'ミキサー画面を開く'],
 	Port: ['포트 번호', 'ポート番号'],
 	Address: ['주소', 'アドレス'],
 	Language: ['언어', '言語'],

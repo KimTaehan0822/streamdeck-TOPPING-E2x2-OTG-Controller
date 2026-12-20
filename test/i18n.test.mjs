@@ -43,7 +43,7 @@ test('every English text on the settings screens is in TEXT', () => {
 	for (const f of files) {
 		let src = readFileSync(UI + f, 'utf8')
 		if (f === 'common.js') src = src.replace(/const TEXT = [\s\S]*?\nlet language/, '') // the table itself is not a screen text
-		for (const s of screenStrings(src)) if (!(s in TEXT) && !DEVICE_NAMES.has(s) && !/^(English|한국어|日本語|-\d+ dBFS)$/.test(s)) missing.push(`${f}: ${s}`)
+		for (const s of screenStrings(src)) if (!(s in TEXT) && !DEVICE_NAMES.has(s) && !/^(English|한국어|日本語|-\d+ dBFS|8756)$/.test(s)) missing.push(`${f}: ${s}`)
 	}
 	assert.deepEqual(missing, [])
 })
