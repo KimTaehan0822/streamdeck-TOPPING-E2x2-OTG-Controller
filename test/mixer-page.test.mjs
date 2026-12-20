@@ -158,6 +158,7 @@ test('itemNames: the user names win, the rest keep the original; every item of t
 	assert.deepEqual(Object.keys(SOURCES).sort(), [...SOURCE_ORDER].sort())
 	assert.equal(nameIn(undefined, 'mix.1'), 'Mix B')
 	assert.equal(nameIn({ names: { 'mix.1': '방송' } }, 'mix.1'), '방송')
+	assert.equal(nameIn({ names: { 'mix.1': '방송' } }, 'mix.1', true), 'Mix B')
 
 	const state = (hidden, source = 'mixA') => ({ hidden, routes: { out12: { source }, lp12: { source: 'pb12' } } })
 	const quiet = Array(24).fill(null)

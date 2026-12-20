@@ -11,6 +11,8 @@ export const TEXT = {
 	saveTitle: ['작업 공간 저장', 'Save workspace', 'ワークスペースを保存'],
 	saveNote: ['지금 값을 파일로 저장하고 오인페에도 기록합니다.', 'Saves the current values to a file and stores them on the interface.', '現在の値をファイルに保存し、本体にも記録します。'],
 	name: ['이름', 'Name', '名前'],
+	namesOwn: ['내가 정한 이름', 'mine', '自分で付けた名前'],
+	namesOriginal: ['원래 이름', 'original', '元の名前'],
 	edit: ['이름·숨김 편집', 'Edit names', '名前・非表示の編集'],
 	editDone: ['완료', 'Done', '完了'],
 	editNote: ['이름을 적으면 바로 바뀌고 스트림덱 키에도 나옵니다. 비우면 원래 이름으로 돌아갑니다. 숨겨도 소리는 그대로입니다.', 'Names change as you type, on the Stream Deck keys too. An empty field brings the original name back. Hiding does not change the sound.', '入力するとすぐに変わり、Stream Deck のキーにも表示されます。空にすると元の名前に戻ります。非表示にしても音は変わりません。'],

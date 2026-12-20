@@ -107,8 +107,8 @@ export const ORIGINAL = Object.fromEntries([
 	...MIXES.map((m, i) => [`mix.${i}`, `Mix ${m}`]),
 	...[['sound', SOUNDS], ['input', INPUTS], ['route', ROUTES]].flatMap(([group, names]) => Object.entries(names).map(([id, name]) => [`${group}.${id}`, name])),
 ])
-/** The user's name of an item, or its original one. */
-export const nameIn = (state, id) => state?.names?.[id] ?? ORIGINAL[id]
+/** The user's name of an item, or its original one (always that one with `original`). */
+export const nameIn = (state, id, original = false) => (original ? undefined : state?.names?.[id]) ?? ORIGINAL[id]
 
 /** True when something hidden makes sound: a moving meter, or a Mix that an output plays. */
 export function hiddenHeard(state, levels) {
@@ -151,6 +151,8 @@ function start() {
 	let mixTab
 	/** Names are fields and hidden items are shown. */
 	let editing = false
+	/** The original names are shown instead of the user's, on this screen only. */
+	let original = false
 	/** Redraw functions of what is on the page; `dialogPaint` is the open dialog's. */
 	let paints = []
 	let meters = []
@@ -186,7 +188,7 @@ function start() {
 		toastTimer = setTimeout(() => (toastBox.hidden = true), 5000)
 	}
 
-	const nameOf = (id) => nameIn(state, id)
+	const nameOf = (id) => nameIn(state, id, original)
 	const isHidden = (id) => !!state?.hidden.includes(id)
 	/** Runs now and with every redraw. */
 	const keep = (add, f) => (f(), add(f))
@@ -205,7 +207,8 @@ function start() {
 		keep(add, () => {
 			const name = nameOf(id)
 			text.textContent = name
-			text.title = name === ORIGINAL[id] ? name : `${name} (${ORIGINAL[id]})`
+			const other = nameIn(state, id, !original)
+			text.title = name === other ? name : `${name} (${other})`
 			text.hidden = editing
 			field.hidden = hide.hidden = !editing
 			if (!sender.holds(key)) field.value = state?.names[id] ?? ''
@@ -515,7 +518,7 @@ function start() {
 		add(() => {
 			select.setAttribute('aria-label', `${name()} ${t('source')}`)
 			for (const o of select.options) {
-				o.textContent = state.sources.names[o.value] ?? SOURCES[o.value]
+				o.textContent = (original ? undefined : state.sources.names[o.value]) ?? SOURCES[o.value]
 				// the one in use stays, or the list would show nothing
 				o.hidden = o.disabled = state.sources.hidden.includes(o.value) && o.value !== read().source
 			}
@@ -573,8 +576,13 @@ function start() {
 			edit.classList.toggle('strong', editing)
 			if (!count) heard.hidden = true
 		})
+		const which = button('', () => ((original = !original), paint()))
+		keep(add, () => {
+			which.textContent = `${t('name')}: ${original ? t('namesOriginal') : t('namesOwn')}`
+			which.hidden = editing || !Object.keys(state?.names ?? {}).length // nothing to switch
+		})
 		const header = h('header', { class: 'top' }, h('h1', {}, t('title')), picker,
-			button(t('load'), () => picker.value && act({ op: 'workspace', action: 'load', name: picker.value })), button(t('save'), () => saveDialog(picker.value)), edit, blockButton)
+			button(t('load'), () => picker.value && act({ op: 'workspace', action: 'load', name: picker.value })), button(t('save'), () => saveDialog(picker.value)), which, edit, blockButton)
 
 		const heads = MIXES.map((m, i) => {
 			const outputs = h('span', { class: 'to' })
