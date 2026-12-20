@@ -120,4 +120,10 @@ export function renderRestartKey(v: { mode: 'sync' | 'undo' | 'plain' | 'blocked
 	return frame(K, K, b, v.overlay)
 }
 
+/** Mixer screen key: OPEN, the TOPPING app question waiting on the screen, or a port another program holds. */
+export function renderMixerKey(v: 'open' | 'ask' | 'busy'): string {
+	const [title, label] = { open: ['MIXER', 'OPEN'], ask: ['MIXER', 'CHECK APP'], busy: ['PORT', 'IN USE'] }[v]
+	return frame(K, K, `<rect width="${K}" height="${K}" fill="${BG}"/>` + plainText(72, 40, title, { size: 22, fill: DIM }) + text(72, 96, label, 30, WHITE), 'none')
+}
+
 export { renderVuStrip, renderValueStrip, renderButtonFader, type MeterView } from './meter.js'

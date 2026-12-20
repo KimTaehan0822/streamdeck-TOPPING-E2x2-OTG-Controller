@@ -46,5 +46,8 @@
     },
     "com.haeunga0822.topping-e2x2.app-restart": {
         "Name": "토핑 앱 다시 켜기"
+    },
+    "com.haeunga0822.topping-e2x2.mixer-screen": {
+        "Name": "믹서 화면 열기"
     }
 }

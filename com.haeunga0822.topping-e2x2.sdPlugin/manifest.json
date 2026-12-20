@@ -273,6 +273,20 @@
 					"Image": "imgs/channel"
 				}
 			]
+		},
+		{
+			"Name": "Open mixer screen",
+			"UUID": "com.haeunga0822.topping-e2x2.mixer-screen",
+			"Icon": "imgs/channel",
+			"Controllers": [
+				"Keypad"
+			],
+			"PropertyInspectorPath": "ui/mixer-screen.html",
+			"States": [
+				{
+					"Image": "imgs/channel"
+				}
+			]
 		}
 	],
 	"CategoryIcon": "imgs/category"

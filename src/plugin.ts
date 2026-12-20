@@ -5,6 +5,7 @@ import type { JsonObject } from '@elgato/utils'
 import { appRestartActions } from './actions/app-restart.js'
 import { faderActions } from './actions/faders.js'
 import { gainActions } from './actions/gain.js'
+import { mixerScreenActions } from './actions/mixer-screen.js'
 import { sourceActions } from './actions/source.js'
 import { toggleActions } from './actions/toggles.js'
 import { workspaceActions } from './actions/workspace.js'
@@ -48,7 +49,7 @@ export const connection: E2x2Connection = new E2x2Connection({
 })
 const saver = autosave(connection, copyFiles(UUID, 'mixer-state.json'))
 const guard = new AppGuard({ files: copyFiles(UUID, 'app-block.json'), resend: () => connection.resend(), flush: () => saver.flush(true) })
-guard.onChange(() => connection.redraw()) // the restart keys show BLOCKED
+guard.onChange(() => connection.redraw()) // the restart keys show BLOCKED, the mixer key CHECK APP
 
 /** The language picked on the settings screens; "auto" and anything unknown follow the Stream Deck app. */
 let language: unknown
@@ -60,9 +61,10 @@ const mixer = new MixerServer({
 	pageDir: fileURLToPath(new URL('../mixer/', import.meta.url)),
 	language: () => [language, streamDeck.info.application.language].find((l): l is Language => LANGUAGES.includes(l)) ?? 'en',
 })
+mixer.onChange(() => connection.redraw()) // the mixer key shows PORT IN USE
 
 // Every action group is listed here (and in the manifest).
-export const actions: SingletonAction[] = [...toggleActions(connection), ...faderActions(connection), ...gainActions(connection), ...sourceActions(connection), ...workspaceActions(connection, guard), ...appRestartActions(connection, guard)]
+export const actions: SingletonAction[] = [...toggleActions(connection), ...faderActions(connection), ...gainActions(connection), ...sourceActions(connection), ...workspaceActions(connection, guard), ...appRestartActions(connection, guard), ...mixerScreenActions(connection, mixer, guard)]
 
 /** Global settings: the meter designs (dials, buttons), the VU calibration, the language and the port of the mixer screen; every key redraws with them. */
 function apply(g: { meterStyle?: unknown; meterStyleKey?: unknown; vuReference?: unknown; vuPeakOffset?: unknown; language?: unknown; mixerPort?: unknown }): void {

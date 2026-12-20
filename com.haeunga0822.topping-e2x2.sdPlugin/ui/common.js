@@ -153,6 +153,16 @@ const TEXT = {
 		'TOPPING 앱에 열려 있는 작업 공간이 없어서, 바탕(템플릿)으로 쓸 수 없습니다.',
 		'TOPPING アプリで開いているワークスペースがないため、テンプレートに使えません。',
 	],
+	'Opens the mixer screen in your browser. It shows the same values as the keys and changes them in real time.': [
+		'브라우저로 믹서 화면을 엽니다. 키와 같은 값을 보여 주고, 바꾸면 실시간으로 함께 바뀝니다.',
+		'ブラウザーでミキサー画面を開きます。キーと同じ値を表示し、変更はリアルタイムで反映されます。',
+	],
+	'To keep it in OBS, add this address as a custom browser dock. Change the port only if the key shows PORT IN USE, and then change it in OBS too. The address works on this computer only.': [
+		'OBS 안에 두고 쓰려면 이 주소를 사용자 지정 브라우저 독에 넣으세요. 포트 번호는 키에 PORT IN USE가 보일 때만 바꾸고, 바꿨다면 OBS에 넣은 주소도 고치세요. 이 주소는 이 컴퓨터에서만 열립니다.',
+		'OBS の中で使うには、このアドレスをカスタムブラウザドックに追加してください。ポート番号はキーに PORT IN USE と表示されたときだけ変更し、OBS のアドレスも直してください。このアドレスはこのパソコンでのみ開けます。',
+	],
+	Port: ['포트 번호', 'ポート番号'],
+	Address: ['주소', 'アドレス'],
 	Language: ['언어', '言語'],
 	Name: ['이름', '名前'],
 	'Channel name': ['채널 이름', 'チャンネル名'],
