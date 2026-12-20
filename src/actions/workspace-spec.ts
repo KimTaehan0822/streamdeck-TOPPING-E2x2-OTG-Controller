@@ -1,7 +1,9 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { E2x2Connection } from '../connection.js'
-import { currentWorkspacePath, parseWorkspace, writeWorkspace } from '../workspace/tpwork.js'
+import { ITEMS, labels } from '../state/labels.js'
+import { writeNames } from '../workspace/names-file.js'
+import { currentWorkspacePath, nameOfPath, parseWorkspace, writeWorkspace } from '../workspace/tpwork.js'
 
 // Pure workspace load/save (no Stream Deck SDK). `dir` is the TOPPING folder; tests pass a temp dir.
 
@@ -32,7 +34,7 @@ export function loadWorkspace(conn: E2x2Connection, dir: string, name: unknown):
 	if (!validName(name)) throw new Error('invalid workspace name')
 	const state = parseWorkspace(readFileSync(pathOf(dir, name), 'utf8'))
 	conn.workspaceName = name
-	conn.loadState(state)
+	conn.loadState(state, name)
 }
 
 /** Writes the plugin's state as a new workspace, using the app's current file as the template for fields we do not model; `store` also keeps the values on the device. */
@@ -47,10 +49,12 @@ export function saveWorkspace(conn: E2x2Connection, dir: string, name: unknown, 
 	mkdirSync(join(dir, 'E2X2_OTG'), { recursive: true })
 	// temp file in the same folder, then rename: a crash never leaves a truncated workspace (the dot prefix keeps it out of the list)
 	const tmp = join(dir, 'E2X2_OTG', `.E2X2_OTG_${name}.tmp`)
-	writeFileSync(tmp, writeWorkspace(conn.state, readFileSync(template, 'utf8')))
+	const names = labels().names
+	writeFileSync(tmp, writeNames(writeWorkspace(conn.state, readFileSync(template, 'utf8')), Object.fromEntries(ITEMS.map((id) => [id, names[id] ?? '']))))
 	// the version being replaced becomes the backup (dot prefix: not listed); the restart key's "undo" swaps it back
 	if (existsSync(path)) copyFileSync(path, bakOf(dir, name as string))
 	renameSync(tmp, path)
+	conn.savedAs(name as string)
 	// like the app's "Save the current workspace and download to the device"
 	if (store && !conn.storeOnDevice()) throw new Error('The workspace file was saved, but the device is not connected, so the values were not stored on it.')
 	return path
@@ -58,8 +62,7 @@ export function saveWorkspace(conn: E2x2Connection, dir: string, name: unknown, 
 
 /** The name of the workspace the TOPPING app has open, or undefined. */
 export function openWorkspaceName(dir: string): string | undefined {
-	const path = currentWorkspacePath(dir)
-	return path && /E2X2_OTG_(.+)\.TPwork$/i.exec(path)?.[1]
+	return nameOfPath(currentWorkspacePath(dir))
 }
 
 /** Writes the plugin state into the app's open workspace (the restart key, mode "sync") and returns its name. */

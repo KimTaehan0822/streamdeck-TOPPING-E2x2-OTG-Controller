@@ -1,3 +1,4 @@
+import { named } from '../state/labels.js'
 import type { JsonObject } from '@elgato/utils'
 import type { E2x2Connection } from '../connection.js'
 import type { KeyColor, Mix } from '../render/theme.js'
@@ -60,7 +61,7 @@ export function inputOptionSpec(settings: JsonObject): ToggleSpec | undefined {
 	if (!input || !option) return undefined
 	return {
 		title: OPTIONS[option],
-		label: nameOf(settings, INPUTS[input]),
+		label: nameOf(settings, named(`input.${input}`, INPUTS[input])),
 		color: 'blue',
 		read: (s) => s.inputs[input][option],
 		write: (s, on) => void (s.inputs[input][option] = on),

@@ -1,5 +1,5 @@
 // TOPPING E2x2 OTG plugin look, ported from streamdeck-topping-e2x2 (src/render/meter.ts, keys.ts, theme.ts, protocol/meter.ts).
-import { KEY, fitSize, fitText, frame, plainText } from '../svg.js'
+import { KEY, fitSize, fitText, frame, plainText, textWidth } from '../svg.js'
 import { badgedName } from './text.js'
 import { base, clamp01, safeDb, type FaderRole, type MeterDesign, type MeterInput, type MeterKeyInput } from './types.js'
 
@@ -69,7 +69,7 @@ const plateName = (name: string, cy: number, size: number): string => {
 
 function stripHeader(name: string, badge: MeterInput['badge']): string {
 	let b = `<rect x="4" y="1" width="192" height="26" rx="5" fill="${PLATE}"/>`
-	const right = badge ? 188 - fitText(badge.text, 15, 60).length * 9 - 6 : 188
+	const right = badge ? 188 - textWidth(fitText(badge.text, 15, 60), 15) - 8 : 188
 	const s = fitSize(name, 22, right - 12, 10)
 	b += plainText((12 + right) / 2, base(14, s), fitText(name, s, right - 8), { size: s, fill: PLATE_TEXT })
 	if (badge) b += plainText(188, base(14, 15), fitText(badge.text, 15, 60), { size: 15, fill: badge.fill, anchor: 'end' })

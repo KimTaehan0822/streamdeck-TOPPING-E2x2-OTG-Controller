@@ -131,6 +131,9 @@ export function currentWorkspacePath(dir = WORKSPACE_DIR): string | undefined {
 	}
 }
 
+/** The workspace name in a file path. */
+export const nameOfPath = (path: string | undefined): string | undefined => (path ? /E2X2_OTG_(.+)\.TPwork$/i.exec(path)?.[1] : undefined)
+
 /** Workspace names (without the E2X2_OTG_ prefix and .TPwork suffix). */
 export function listWorkspaces(dir = WORKSPACE_DIR): string[] {
 	try {

@@ -1,3 +1,5 @@
+import { named } from '../state/labels.js'
+
 // Colours of the TOPPING app (see the approved mockup).
 export const BG = '#1F1F1F'
 export const PLATE = '#383838'
@@ -18,7 +20,8 @@ export const WORKSPACE_ON_TEXT = '#8FA8F0'
 export type Mix = 0 | 1 | 2 | 3
 /** Mix button colours from the TOPPING app, in Mix A..D order. */
 export const MIX_COLORS = ['#75CB75', '#309BE8', '#EBCD29', '#FFA500'] as const
-export const mixName = (m: Mix): string => `MIX ${'ABCD'[m]}`
+/** The user's name of a Mix, or MIX A..D. */
+export const mixName = (m: Mix): string => named(`mix.${m}`, `MIX ${'ABCD'[m]}`)
 
 export const KEY_COLORS = { blue: ON, red: RED, yellow: YELLOW, green: GREEN } as const
 export type KeyColor = keyof typeof KEY_COLORS

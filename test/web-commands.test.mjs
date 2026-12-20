@@ -203,6 +203,7 @@ test('stateView: dB, null for silence, source names, and it survives JSON unchan
 	const x = setup(t)
 	const v = stateView(x.conn, x.guard, 'ko')
 	assert.deepEqual(JSON.parse(JSON.stringify(v)), v)
+	assert.deepEqual([v.names, v.hidden, v.sources], [{}, [], { names: {}, hidden: [] }])
 	assert.deepEqual([v.online, v.loaded, v.language, v.app.block], [true, true, 'ko', 'off'])
 	assert.deepEqual(v.mixes[1].pb12, { vol: [0, 0], mute: [false, false], solo: [false, false], phase: [false, false], pan: { pair: 0, L: -100, R: 100 }, link: true })
 	assert.deepEqual(v.mixes[0].otg.vol, [null, null])

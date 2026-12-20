@@ -1,3 +1,4 @@
+import { named } from '../state/labels.js'
 import type { JsonObject } from '@elgato/utils'
 import type { E2x2Connection } from '../connection.js'
 import { dbToAxis, dbToLevel, levelToAxis, type MeterChannel } from '../protocol/meter.js'
@@ -99,7 +100,7 @@ export function gainSpec(settings: JsonObject): Vol | undefined {
 	const id = pick(settings.input, INPUTS)
 	if (!id) return undefined
 	return {
-		name: nameOf(settings, INPUTS[id]),
+		name: nameOf(settings, named(`input.${id}`, INPUTS[id])),
 		maxDb: GAIN_MAX_DB,
 		minDb: GAIN_MIN_DB,
 		pos: gainBar,

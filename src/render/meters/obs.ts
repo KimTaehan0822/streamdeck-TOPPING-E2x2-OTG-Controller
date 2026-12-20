@@ -1,5 +1,5 @@
 // OBS / FreecShot Plus plugin look, ported from streamdeck-obs-audio (src/render/meter.ts, keys.ts). Floor fixed at -60 dB here.
-import { KEY, NAME_WIDTH, fitSize, fitText, frame, plainText } from '../svg.js'
+import { KEY, NAME_WIDTH, fitSize, fitText, frame, plainText, textWidth } from '../svg.js'
 import { LINE_HEIGHT, nameBlock, badgedName } from './text.js'
 import { MUTED_RED, base, clamp01, n, safeDb, type FaderRole, type MeterDesign, type MeterInput, type MeterKeyInput } from './types.js'
 
@@ -116,7 +116,7 @@ const volumeLabel = (v: MeterInput) => (v.muted && !v.peek ? { text: 'MUTED', fi
 
 function design(style: Style): MeterDesign {
 	function strip(v: MeterInput): string {
-		const right = v.badge ? 196 - fitText(v.badge.text, 15, 60).length * 9 - 8 : 196
+		const right = v.badge ? 196 - textWidth(fitText(v.badge.text, 15, 60), 15) - 10 : 196
 		let body = nameBlock(v.name, { x: (4 + right) / 2, top: 1, width: right - 8, height: 28, maxLines: 2, size: 20, minSize: 11 })
 		if (v.badge) body += plainText(196, base(14, 15), fitText(v.badge.text, 15, 60), { size: 15, fill: v.badge.fill, anchor: 'end' })
 		body += obsMeter({ x: 12, y: 31, w: 176, h: 19 }, false, view(style, v), 3, 11)

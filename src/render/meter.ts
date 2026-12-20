@@ -1,5 +1,5 @@
 import { dbToAxis } from '../protocol/meter.js'
-import { fitSize, fitText, frame, plainText, textBlock, wrapFit, type Overlay } from './svg.js'
+import { fitSize, fitText, frame, plainText, textBlock, textWidth, wrapFit, type Overlay } from './svg.js'
 import { DIM, GREEN, MIX_COLORS, MUTED_BAR, ON, PLATE, PLATE_TEXT, RED, TICK, TRACK, WHITE, YELLOW, mixName, type Mix } from './theme.js'
 
 export type MeterView = {
@@ -57,13 +57,21 @@ export const plateName = (name: string, cy: number, size: number): string => {
 	return plainText(72, base(cy, s), name, { size: s, fill: PLATE_TEXT })
 }
 
+/** A Mix name, smaller or cut when it is wider than `width`. */
+export function mixLabel(x: number, cy: number, name: string, size: number, width: number, mix: Mix, anchor?: 'start' | 'middle'): string {
+	const s = fitSize(name, size, width, 12)
+	return plainText(x, base(cy, s), fitText(name, s, width), { size: s, fill: MIX_COLORS[mix], anchor })
+}
+
 /** Top plate of a dial strip: MIX X on the left and the name on the right, or just the name. */
 function stripHeader(mix: Mix | undefined, name: string, mixText = mix === undefined ? '' : mixName(mix)): string {
 	let b = `<rect x="4" y="1" width="192" height="26" rx="5" fill="${PLATE}"/>`
 	if (mix !== undefined) {
-		b += plainText(12, base(14, 22), mixText, { size: 22, fill: MIX_COLORS[mix], anchor: 'start' })
-		const s = fitSize(name, 22, 100, 10)
-		b += plainText(188, base(14, s), name, { size: s, fill: PLATE_TEXT, anchor: 'end' })
+		b += mixLabel(12, 14, mixText, 22, 78, mix, 'start')
+		const s = fitSize(mixText, 22, 78, 12)
+		const free = Math.min(100, 170 - textWidth(fitText(mixText, s, 78), s))
+		const n = fitSize(name, 22, free, 10)
+		b += plainText(188, base(14, n), fitText(name, n, free), { size: n, fill: PLATE_TEXT, anchor: 'end' })
 	} else {
 		const s = fitSize(name, 22, 184, 10)
 		b += plainText(100, base(14, s), name, { size: s, fill: PLATE_TEXT })
@@ -114,7 +122,7 @@ const H_BAR = [98, 112] as const // horizontal: y of the two bars (12 high); the
 function nameHead(v: MeterView): string {
 	if (v.mix === undefined) return plate(21, 34, plateName(v.name, 21, 24))
 	const name = wrapFit(v.name, 26, 128, 10)
-	const mixText = (cy: number, size: number) => plainText(72, base(cy, size), v.mixText ?? mixName(v.mix!), { size, fill: MIX_COLORS[v.mix!] })
+	const mixText = (cy: number, size: number) => mixLabel(72, cy, v.mixText ?? mixName(v.mix!), size, 128, v.mix!)
 	return name.lines.length > 1
 		? plate(15, 26, mixText(15, 20)) + textBlock({ lines: name.lines, size: Math.min(18, name.size) }, 50, WHITE)
 		: plate(21, 34, mixText(21, 24)) + textBlock(name, 56, WHITE)

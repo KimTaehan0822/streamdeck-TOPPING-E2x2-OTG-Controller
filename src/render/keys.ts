@@ -1,4 +1,4 @@
-import { bar, base, cap, plate, plateName } from './meter.js'
+import { bar, base, cap, mixLabel, plate, plateName } from './meter.js'
 import { fitSize, fitText, frame, plainText, textBlock, textWidth, wrapFit, type Overlay } from './svg.js'
 import { BG, DIM, KEY_COLORS, MIX_COLORS, ON, OUTLINE, PLATE_TEXT, TRACK, WHITE, WORKSPACE_ON_BG, WORKSPACE_ON_TEXT, mixName, type KeyColor, type Mix } from './theme.js'
 
@@ -25,8 +25,9 @@ const text = (x: number, cy: number, t: string, size: number, fill: string, anch
 
 /** Mix name in its app colour on a dark chip, so it reads on any key colour. */
 const chip = (cx: number, cy: number, mix: Mix, size: number) => {
-	const w = mixName(mix).length * size * 0.62 + 14
-	return `<rect x="${cx - w / 2}" y="${cy - size * 0.62}" width="${w}" height="${size * 1.24}" rx="5" fill="${BG}"/>` + plainText(cx, base(cy, size), mixName(mix), { size, fill: MIX_COLORS[mix] })
+	const s = fitSize(mixName(mix), size, 114, 12)
+	const w = textWidth(fitText(mixName(mix), s, 114), s) + 18
+	return `<rect x="${cx - w / 2}" y="${cy - size * 0.62}" width="${w}" height="${size * 1.24}" rx="5" fill="${BG}"/>` + mixLabel(cx, cy, mixName(mix), size, 114, mix)
 }
 
 /** Switch key. With a mix: title / mix chip / label rows; otherwise title + label. `on` fills the whole key. */
@@ -76,7 +77,7 @@ export function renderValueKey(v: {
 	const name = wrap(v.name, 24)
 	const two = m && name.lines.length > 1
 	let b = m
-		? plate(21, 34, plainText(72, base(21, 24), v.mixText ?? mixName(v.mix!), { size: 24, fill: MIX_COLORS[v.mix!] })) + textBlock(name, two ? 64 : 55, PLATE_TEXT)
+		? plate(21, 34, mixLabel(72, 21, v.mixText ?? mixName(v.mix!), 24, 128, v.mix!)) + textBlock(name, two ? 64 : 55, PLATE_TEXT)
 		: plate(21, 34, plateName(v.name, 21, 24))
 	b += text(72, two ? 107 : m ? 90 : 76, v.value, two ? 24 : m ? 28 : 34, WHITE)
 	const by = two ? 120 : m ? 112 : 108

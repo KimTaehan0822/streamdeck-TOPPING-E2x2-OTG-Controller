@@ -1,8 +1,9 @@
 import { meterOf, panPercent } from '../actions/fader-spec.js'
-import { sourceOfCode } from '../actions/source-spec.js'
+import { SOURCE_ORDER, sourceOfCode } from '../actions/source-spec.js'
 import type { E2x2Connection } from '../connection.js'
 import { rawToDb } from '../protocol/report.js'
 import { MIX_CHANNELS, type Loopback, type MixChannel, type MixChannelId } from '../state/mixer-state.js'
+import { hiddenSources, labels, sourceLabel } from '../state/labels.js'
 import type { AppGuard } from '../workspace/app-block.js'
 
 // What the mixer screen gets: dB and names instead of the raw values. null = silence (JSON has no -Infinity).
@@ -31,7 +32,10 @@ export function stateView(conn: E2x2Connection, guard: Pick<AppGuard, 'status'>,
 		online: conn.online,
 		loaded: conn.loaded,
 		language,
-		workspace: conn.workspaceName ?? null,
+		workspace: conn.space ?? conn.workspaceName ?? null,
+		names: labels().names,
+		hidden: labels().hidden,
+		sources: { names: Object.fromEntries(SOURCE_ORDER.flatMap((id) => (sourceLabel(id) ? [[id, sourceLabel(id)]] : []))), hidden: hiddenSources() },
 		app: { running, block, closedAt, error },
 		mixes: s.mixes.map((m) => each(m.channels, strip)),
 		inputs: each({ in1: s.inputs.in1, in2: s.inputs.in2, mobile: s.inputs.mobile }, ({ gain, mute, phase, p48v, inst, mon }) => ({ gain: dB(gain), mute, phase, p48v, inst, mon })),

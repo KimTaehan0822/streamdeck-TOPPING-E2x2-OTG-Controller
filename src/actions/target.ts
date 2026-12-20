@@ -1,3 +1,4 @@
+import { named } from '../state/labels.js'
 import type { JsonObject } from '@elgato/utils'
 import { LOOPBACKS, OUTPUTS, SOURCES } from '../model/e2x2.js'
 import { MIX_CHANNELS, type MixChannelId, type MixerState } from '../state/mixer-state.js'
@@ -54,10 +55,10 @@ const NAMES: Record<MixChannelId | LoopbackId | OutputId, string> = {
 	spdif: 'S/PDIF',
 }
 
-/** Plain name without the mix (renderers draw "MIX X" themselves); a single side appends " L" / " R". */
+/** The user's name or the plain one, without the mix (renderers draw "MIX X" themselves); a single side appends " L" / " R". */
 export function targetName(t: Target): string {
-	const id = t.kind === 'mix' ? t.channel : t.id
-	return t.side === 'pair' ? NAMES[id] : `${NAMES[id]} ${t.side}`
+	const name = t.kind === 'mix' ? named(`sound.${t.channel}`, NAMES[t.channel]) : named(`route.${t.id}`, NAMES[t.id])
+	return t.side === 'pair' ? name : `${name} ${t.side}`
 }
 
 /** A single side on a LINKed channel acts on the pair. */

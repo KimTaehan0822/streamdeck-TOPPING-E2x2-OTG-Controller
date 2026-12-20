@@ -17,6 +17,7 @@ import { autosave } from './state/autosave.js'
 import { copyFiles } from './state/copies.js'
 import { appRunning } from './workspace/app.js'
 import { AppGuard } from './workspace/app-block.js'
+import { Names } from './workspace/names.js'
 import { currentWorkspacePath, WORKSPACE_DIR } from './workspace/tpwork.js'
 import { MixerServer, portOf } from './web/server.js'
 import type { Language } from './web/view.js'
@@ -39,7 +40,10 @@ function attempt<T>(fn: () => T, fallback: T): T {
 
 export const connection: E2x2Connection = new E2x2Connection({
 	appRunning: () => attempt(appRunning, true),
-	saved: () => saver.load(),
+	saved: () => {
+		const saved = saver.load()
+		return saved && { ...saved, space: names.current() }
+	},
 	workspaceSavedAt: () =>
 		attempt(() => {
 			const path = currentWorkspacePath()
@@ -48,6 +52,8 @@ export const connection: E2x2Connection = new E2x2Connection({
 	followApp: () => !guard.blocking(),
 })
 const saver = autosave(connection, copyFiles(UUID, 'mixer-state.json'))
+const names = new Names({ conn: connection, dir: WORKSPACE_DIR, files: copyFiles(UUID, 'names.json') })
+names.onChange(() => (connection.redraw(), mixer.refresh()))
 const guard = new AppGuard({ files: copyFiles(UUID, 'app-block.json'), resend: () => connection.resend(), flush: () => saver.flush(true) })
 guard.onChange(() => connection.redraw()) // the restart keys show BLOCKED, the mixer key CHECK APP
 
@@ -57,6 +63,7 @@ const LANGUAGES: readonly unknown[] = ['ko', 'en', 'ja'] satisfies Language[]
 const mixer = new MixerServer({
 	conn: connection,
 	guard,
+	names,
 	dir: WORKSPACE_DIR,
 	pageDir: fileURLToPath(new URL('../mixer/', import.meta.url)),
 	language: () => [language, streamDeck.info.application.language].find((l): l is Language => LANGUAGES.includes(l)) ?? 'en',
@@ -89,12 +96,15 @@ for (const action of actions) streamDeck.actions.registerAction(action)
 await streamDeck.connect()
 streamDeck.ui.onDidAppear(() => void keeper.refresh())
 void keeper.start()
+names.start()
 connection.start()
+names.sync()
 saver.start()
 void guard.start().catch((error) => console.error(error instanceof Error ? error.message : String(error)))
 process.on('exit', () => {
 	mixer.close()
 	guard.stop()
 	saver.stop()
+	names.flush()
 	connection.stop()
 })

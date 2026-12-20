@@ -6,6 +6,7 @@ import { int } from '../actions/common.js'
 import { openWorkspaceName } from '../actions/workspace-spec.js'
 import type { E2x2Connection } from '../connection.js'
 import type { AppGuard } from '../workspace/app-block.js'
+import type { Names } from '../workspace/names.js'
 import { listWorkspaces } from '../workspace/tpwork.js'
 import { runCommand } from './commands.js'
 import { meterLevels, stateView, type Language } from './view.js'
@@ -42,6 +43,7 @@ export type ServerStatus = { port: number; state: 'starting' | 'on' | 'port-busy
 export type ServerDeps = {
 	conn: E2x2Connection
 	guard: AppGuard
+	names: Pick<Names, 'rename' | 'hide' | 'failed'>
 	/** The TOPPING folder (workspaces). */
 	dir: string
 	pageDir: string
@@ -186,7 +188,7 @@ export class MixerServer {
 
 	private state() {
 		const s = stateView(this.d.conn, this.d.guard, this.d.language())
-		return { ...s, workspace: s.workspace ?? this.openName ?? null }
+		return { ...s, workspace: s.workspace ?? this.openName ?? null, namesFailed: this.d.names.failed() }
 	}
 
 	/** The workspaces, and the one the app has open: that is where the values came from until something else is loaded. */

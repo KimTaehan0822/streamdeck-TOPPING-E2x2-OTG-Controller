@@ -3,6 +3,7 @@ import { basename, join } from 'node:path'
 import type { MixerState } from '../state/mixer-state.js'
 import { currentWorkspacePath, parseWorkspace, WORKSPACE_DIR } from './tpwork.js'
 import { loggedWorkspace } from './applog.js'
+import { ownWrite } from './names-file.js'
 
 export type WatchDeps = {
 	dir: string
@@ -36,7 +37,9 @@ export function watchWorkspace(onState: (s: MixerState) => void, deps: Partial<W
 			try {
 				const path = currentWorkspacePath(d.dir)
 				if (!path) return
-				const s = parseWorkspace(readFileSync(path, 'utf8'))
+				const text = readFileSync(path, 'utf8')
+				if (ownWrite(text)) return
+				const s = parseWorkspace(text)
 				console.info('workspace read:', basename(path))
 				onState(s)
 			} catch (err) {

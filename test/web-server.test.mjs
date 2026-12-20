@@ -23,7 +23,7 @@ async function setup(t, { port = 0 } = {}) {
 	const conn = new E2x2Connection({ open: () => device, read: () => emptyState(), watch: () => () => {}, setInterval: () => 0, setTimeout: (fn) => fn() })
 	conn.start()
 	const guard = { watched: [], listeners: new Set(), app: { running: false, block: 'off' }, status: () => guard.app, watch: (on) => guard.watched.push(on), onChange: (cb) => (guard.listeners.add(cb), () => guard.listeners.delete(cb)) }
-	const server = new MixerServer({ conn, guard, dir: pageDir, pageDir, language: () => 'ko', retryMs: 30 })
+	const server = new MixerServer({ conn, guard, names: { failed: () => false }, dir: pageDir, pageDir, language: () => 'ko', retryMs: 30 })
 	server.listen(port)
 	t.after(() => (server.close(), rmSync(pageDir, { recursive: true, force: true })))
 	if (!port) await until(() => server.status().state === 'on')

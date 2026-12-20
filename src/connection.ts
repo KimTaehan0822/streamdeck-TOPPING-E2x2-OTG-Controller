@@ -5,7 +5,7 @@ import { encodeReport } from './protocol/report.js'
 import { diffReports, stateReports } from './state/crosspoints.js'
 import { emptyState, type MixerState } from './state/mixer-state.js'
 import { openE2x2, type HidPort } from './usb/hid-device.js'
-import { currentWorkspacePath, parseWorkspace } from './workspace/tpwork.js'
+import { currentWorkspacePath, nameOfPath, parseWorkspace } from './workspace/tpwork.js'
 import { watchWorkspace } from './workspace/watch.js'
 
 export type ConnectionDeps = {
@@ -20,7 +20,9 @@ export type ConnectionDeps = {
 	/** Asked once at start: while the TOPPING app runs it owns the values, so nothing is sent then (also the answer when unknown). */
 	appRunning?: () => boolean
 	/** The last state this plugin saved (see state/autosave.ts), with its file time. */
-	saved?: () => { state: MixerState; savedAt: number } | undefined
+	saved?: () => { state: MixerState; savedAt: number; space?: string } | undefined
+	/** Name of the workspace `read` and `watch` read. */
+	openName?: () => string | undefined
 	/** File time of the workspace `read` reads. */
 	workspaceSavedAt?: () => number | undefined
 	/** false: changes of the workspace file are ignored (a blocked TOPPING app rewrites it within a second of starting). */
@@ -39,6 +41,12 @@ export class E2x2Connection {
 	rev = 0
 	/** The workspace file this plugin loaded last. */
 	workspaceName?: string
+	/** The workspace the values came from, or were saved as last. */
+	space?: string
+	/** Moves each time a workspace was read or saved. */
+	spaceRev = 0
+	/** The last move was a save: that workspace now holds what was here already. */
+	spaceSaved = false
 	readonly meters = new Map<MeterChannel, number>()
 	/** The same meters in dBFS as the device sends them (-Infinity once they go quiet), for the shared meter designs. */
 	readonly meterDb = new Map<MeterChannel, number>()
@@ -58,6 +66,7 @@ export class E2x2Connection {
 	private readonly now: () => number
 	private readonly read: NonNullable<ConnectionDeps['read']>
 	private readonly watch: NonNullable<ConnectionDeps['watch']>
+	private readonly openName: NonNullable<ConnectionDeps['openName']>
 	private readonly deps: ConnectionDeps
 
 	constructor(deps: ConnectionDeps = {}) {
@@ -72,6 +81,7 @@ export class E2x2Connection {
 				const path = currentWorkspacePath()
 				return path ? parseWorkspace(readFileSync(path, 'utf8')) : undefined
 			})
+		this.openName = deps.openName ?? (() => (deps.read ? undefined : nameOfPath(currentWorkspacePath())))
 		this.watch = deps.watch ?? ((cb) => watchWorkspace(cb))
 	}
 
@@ -87,14 +97,14 @@ export class E2x2Connection {
 		const saved = owns ? this.deps.saved?.() : undefined
 		// a newer workspace file means the app was used while this plugin was not running
 		const stale = saved !== undefined && (this.deps.workspaceSavedAt?.() ?? 0) > saved.savedAt
-		if (saved && !stale) this.take(saved.state)
-		else if (!this.readApp() && saved) this.take(saved.state)
+		if (saved && !stale) this.take(saved.state, saved.space ?? this.openName())
+		else if (!this.readApp() && saved) this.take(saved.state, saved.space)
 		if (this.connect() && owns) this.resend()
 		this.stopWatch = this.watch((s) => {
 			if (this.deps.followApp?.() === false) return
 			// the app wrote its file (save or exit): make the device match it, as the keys will; a first read is what the device already holds
 			if (this.loaded) this.send(diffReports(this.state, s))
-			this.take(s)
+			this.take(s, this.openName())
 			this.emit()
 		})
 		this.timers.push(
@@ -114,8 +124,8 @@ export class E2x2Connection {
 		this.offline()
 	}
 
-	loadState(s: MixerState): void {
-		this.take(s)
+	loadState(s: MixerState, space?: string): void {
+		this.take(s, space)
 		this.resend()
 		this.emit()
 	}
@@ -125,10 +135,23 @@ export class E2x2Connection {
 		if (this.loaded) this.send(stateReports(this.state))
 	}
 
-	private take(s: MixerState): void {
+	/** The current values were saved as this workspace. */
+	savedAs(space: string): void {
+		this.moveTo(space, true)
+		this.emit()
+	}
+
+	private take(s: MixerState, space?: string): void {
 		this.state = s
 		this.loaded = true
 		this.rev++
+		this.moveTo(space, false)
+	}
+
+	private moveTo(space: string | undefined, saved: boolean): void {
+		this.space = space
+		this.spaceSaved = saved
+		this.spaceRev++
 	}
 
 	/** Does nothing until a workspace is loaded (a step from made-up defaults could jump the device) or while the device is away (a held key would add up to one jump on reconnect). */
@@ -153,7 +176,7 @@ export class E2x2Connection {
 	private readApp(): boolean {
 		try {
 			const s = this.read()
-			if (s) this.take(s)
+			if (s) this.take(s, this.openName())
 		} catch (err) {
 			console.error('could not read the workspace', err)
 		}

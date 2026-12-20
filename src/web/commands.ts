@@ -9,13 +9,15 @@ import type { E2x2Connection } from '../connection.js'
 import { LOOPBACKS, OUTPUTS, SOURCES } from '../model/e2x2.js'
 import { dbToRaw, rawToDb } from '../protocol/report.js'
 import type { AppGuard } from '../workspace/app-block.js'
+import { isItem } from '../state/labels.js'
+import type { Names } from '../workspace/names.js'
 import { listWorkspaces } from '../workspace/tpwork.js'
 
 // Commands from the mixer screen. Everything is checked here: the sender is a web page. They act through the same specs as the keys.
 
 export type CommandError = 'bad-command' | 'bad-name' | 'offline' | 'not-loaded' | 'confirm' | 'exists' | 'in-use' | 'missing' | 'failed' | 'kill-failed'
 export type Result = { ok: true } | { ok: false; status: 400 | 409 | 500; error: CommandError }
-export type CommandDeps = { conn: E2x2Connection; guard: Pick<AppGuard, 'status' | 'enable' | 'disable' | 'allow' | 'resume' | 'closeApp'>; dir: string }
+export type CommandDeps = { conn: E2x2Connection; guard: Pick<AppGuard, 'status' | 'enable' | 'disable' | 'allow' | 'resume' | 'closeApp'>; dir: string; names: Pick<Names, 'rename' | 'hide'> }
 
 class Refusal extends Error {
 	constructor(readonly status: 400 | 409 | 500, readonly code: CommandError) {
@@ -111,6 +113,13 @@ async function run(body: unknown, deps: CommandDeps): Promise<void> {
 		const action = need(pick(b.action, APP))
 		await deps.guard[APP[action]]()
 		if (action === 'close' && deps.guard.status().error === 'kill-failed') throw new Refusal(500, 'kill-failed')
+		return
+	}
+	if (b.op === 'name' || b.op === 'hide') {
+		if (!isItem(b.id)) return bad()
+		// names are cut to 40 characters later; this only refuses nonsense
+		if (b.op === 'name' && (typeof b.name !== 'string' || b.name.length > 200)) bad()
+		if (!(b.op === 'name' ? deps.names.rename(b.id, b.name) : deps.names.hide(b.id, flag(b.on)))) throw new Refusal(409, 'not-loaded')
 		return
 	}
 	const mixer = pick(b.op, MIXER)
