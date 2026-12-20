@@ -90,7 +90,7 @@ export class AppGuard {
 			this.stored = this.load()
 			if (!this.stored.enabled) return this.restore()
 			this.running = await this.check()
-			this.block = this.running ? 'ask' : 'blocking'
+			this.askOrBlock()
 			await this.purge()
 		})
 	}
@@ -115,7 +115,7 @@ export class AppGuard {
 			}
 			this.error = undefined
 			this.running = await this.check()
-			this.block = this.running ? 'ask' : 'blocking'
+			this.askOrBlock()
 		})
 	}
 
@@ -161,14 +161,21 @@ export class AppGuard {
 		this.busy = true
 		void this.queue(async () => {
 			this.running = await this.check()
-			if (this.block === 'ask' && !this.running) await this.begin()
-			else if (this.block === 'allowed') {
+			if (this.block === 'ask' || this.block === 'allowed') {
+				// blocking waits a few checks after the app is gone: the file it saves on exit is still followed, and a restart is not an exit
 				if (this.running) (this.seen = true), (this.gone = 0)
 				else if (this.seen && ++this.gone >= GONE_CHECKS) await this.begin()
 			} else if (this.blocking() && this.running) await this.close()
 		})
 			.catch((e) => this.log(messageOf(e)))
 			.finally(() => (this.busy = false))
+	}
+
+	/** A running app is asked about first. */
+	private askOrBlock(): void {
+		this.block = this.running ? 'ask' : 'blocking'
+		this.seen = true
+		this.gone = 0
 	}
 
 	private async begin(): Promise<void> {

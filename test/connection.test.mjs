@@ -310,7 +310,8 @@ test('changes made while disconnected are not replayed', () => {
 	conn.update((s) => (s.outputs.out12.volL = 0))
 	up = true
 	advance(6000)
-	assert.deepEqual(port.written, stateReports(withOut(0)).map(encodeReport))
+	assert.equal(conn.state.outputs.out12.volL, 1) // a key held while the device is away must not add up to a jump
+	assert.deepEqual(port.written, stateReports(withOut(1)).map(encodeReport))
 })
 
 test('resend sends everything again', () => {

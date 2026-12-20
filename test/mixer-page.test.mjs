@@ -4,7 +4,7 @@ import test from 'node:test'
 
 const DIR = '../com.haeunga0822.topping-e2x2.sdPlugin/mixer/'
 const { TEXT } = await import(DIR + 'i18n.js')
-const { levelOf, makeSender, parseDb } = await import(DIR + 'mixer.js')
+const { levelOf, makeConfirm, makeSender, parseDb } = await import(DIR + 'mixer.js')
 const read = (f) => readFileSync(new URL(DIR + f, import.meta.url), 'utf8')
 
 test('every text has Korean, English and Japanese', () => {
@@ -44,6 +44,17 @@ test('typed dB: numbers, signs, a decimal comma and silence are read, anything e
 
 test('levelOf: the scale of the keys', () => {
 	assert.deepEqual([null, -60, -24, -12, -6, 0, 3].map(levelOf), [0, 0, 0.44, 0.68, 0.84, 1, 1])
+})
+
+test('48V: a double-click does not confirm; a press 0.5 to 4 s after the first does', () => {
+	let now = 1000
+	const press = makeConfirm(() => now)
+	const at = (ms) => ((now = 1000 + ms), press())
+	assert.deepEqual([at(0), at(100), at(499)], ['ask', 'ignore', 'ignore'])
+	assert.equal(at(500), 'confirm')
+	assert.equal(at(600), 'ask') // used up: the next one asks again
+	assert.equal(at(600 + 4000), 'ask') // too late
+	assert.equal(at(4600 + 3999), 'confirm')
 })
 
 /** Fake clock and plugin; each send is answered by hand. */

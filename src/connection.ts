@@ -131,9 +131,9 @@ export class E2x2Connection {
 		this.rev++
 	}
 
-	/** Does nothing until a workspace is loaded: a step from made-up defaults could jump the device. */
+	/** Does nothing until a workspace is loaded (a step from made-up defaults could jump the device) or while the device is away (a held key would add up to one jump on reconnect). */
 	update(mutator: (s: MixerState) => void): void {
-		if (!this.loaded) return
+		if (!this.loaded || !this.port) return
 		const next = structuredClone(this.state)
 		mutator(next)
 		this.send(diffReports(this.state, next))

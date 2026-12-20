@@ -23,6 +23,18 @@ export function levelOf(db) {
 	return lb + ((db - b) / (a - b)) * (la - lb)
 }
 
+/** The second press that turns 48V on: 'ask' first, 'confirm' from 0.5 to 4 s later. A double-click is 'ignore'd: it is one gesture, not a second decision. */
+export function makeConfirm(now = Date.now) {
+	let asked = -Infinity
+	return () => {
+		const ago = now() - asked
+		if (ago < 500) return 'ignore'
+		asked = ago < CONFIRM_MS ? -Infinity : now()
+		return ago < CONFIRM_MS ? 'confirm' : 'ask'
+	}
+}
+const CONFIRM_MS = 4000
+
 const SEND_MS = 30
 const HOLD_MS = 300
 
@@ -163,28 +175,32 @@ function start() {
 		return el
 	}
 
-	/** 48V: the first press asks, the second within 4 s turns it on. Off is immediate. */
+	/** 48V: the first press asks, the second turns it on (see makeConfirm). Off is immediate. */
 	function phantom(add, input) {
+		const step = makeConfirm()
 		const label = `${INPUTS[input]} 48V`
 		let timer
 		const rest = () => {
 			clearTimeout(timer)
-			timer = undefined
 			el.classList.remove('ask')
 			el.textContent = '48V'
+			el.setAttribute('aria-label', label)
 		}
-		const el = h('button', { type: 'button', class: 't v', 'aria-label': label, on: { click } }, '48V')
+		// a held Enter repeats the click
+		const el = h('button', { type: 'button', class: 't v', 'aria-label': label, on: { click, keydown: (e) => e.repeat && e.preventDefault() } }, '48V')
 		function click() {
 			const on = el.getAttribute('aria-pressed') === 'true'
-			if (on || timer !== undefined) {
+			const answer = on ? 'confirm' : step()
+			if (answer === 'ignore') return
+			if (answer === 'confirm') {
 				rest()
-				el.setAttribute('aria-label', label)
 				return act({ op: 'input', input, option: 'p48v', on: !on, confirm: !on })
 			}
 			el.classList.add('ask')
 			el.textContent = t('confirm48')
 			el.setAttribute('aria-label', `${INPUTS[input]}: ${t('confirm48')}`)
-			timer = setTimeout(() => (rest(), el.setAttribute('aria-label', label)), 4000)
+			clearTimeout(timer)
+			timer = setTimeout(rest, CONFIRM_MS)
 		}
 		add(() => el.setAttribute('aria-pressed', state.inputs[input].p48v))
 		return el

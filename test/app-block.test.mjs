@@ -95,11 +95,27 @@ test('the plugin starting while the app runs asks first; a closed app blocks', a
 	assert.equal(b.guard.status().block, 'ask')
 	assert.equal(kills(b.w), 0)
 	b.w.running = false // the app closed by itself
-	await b.tick()
+	await b.tick(5)
 	assert.equal(b.guard.status().block, 'blocking')
 	const c = setup(t, { dir: a.dir, entry: undefined })
 	await c.guard.start()
 	assert.equal(c.guard.status().block, 'blocking')
+})
+
+test('an app closed by the user while the question waits: blocking begins only after 5 checks, so its last save is still followed', async (t) => {
+	const { guard, w, tick } = setup(t, { running: true })
+	await guard.enable()
+	w.running = false
+	await tick(4)
+	assert.equal(guard.blocking(), false)
+	w.running = true // a restart key closes and opens it
+	await tick()
+	w.running = false
+	await tick(4)
+	assert.equal(guard.status().block, 'ask')
+	await tick()
+	assert.equal(guard.blocking(), true)
+	assert.equal(kills(w), 0)
 })
 
 test('an allowed app is never killed, however long it runs', async (t) => {
